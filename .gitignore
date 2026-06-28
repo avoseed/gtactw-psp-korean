@@ -1,0 +1,20 @@
+# --- Copyrighted ROM and patched/probe builds ---
+*.nds
+
+# --- ROM-derived binaries (regenerate with ov_extract.py) ---
+arm9_main.bin
+ov/
+
+# --- Game screenshots / emulator captures ---
+*.png
+autoshot_*.png
+
+# --- Runtime logs produced by the Lua scripts ---
+ctw_render_pc.log
+ctw_capture.log
+
+# --- Emulator distribution (40MB exe + saves) ---
+desmume-0.9.13-win64/
+
+# --- Editor / tooling state ---
+.claude/

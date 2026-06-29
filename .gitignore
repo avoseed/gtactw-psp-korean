@@ -18,3 +18,8 @@ desmume-0.9.13-win64/
 
 # --- Editor / tooling state ---
 .claude/
+__pycache__/
+*.pyc
+
+# --- Font download archive (extracted ttf/woff kept) ---
+fonts/*.zip

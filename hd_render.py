@@ -78,7 +78,7 @@ def render_cell(ch, aw):
     strip = big.crop((ix0, pad, ix1, pad + chh))       # 잉크 가로폭 x 셀높이(세로 baseline 유지)
     cell = Image.new("L", (cw, chh), 0)
     if ch in PUNCT_LEFT:
-        cell.paste(strip, (int(round(1.0 * S)), 0))     # 좌측 소여백(자연)
+        cell.paste(strip, (0, 0))                        # 좌측 끝(마침표/쉼표를 앞 글자에 더 붙임)
     elif iw > cw:
         cell.paste(strip.resize((cw, chh), Image.LANCZOS), (0, 0))   # 다운스케일(잘림 방지)
     else:

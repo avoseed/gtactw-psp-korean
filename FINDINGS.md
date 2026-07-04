@@ -93,6 +93,38 @@ region logs the reading PC -> `analyze_log.py`/`rd.py` map PC->ARM9 function -> 
   (대사밴드 쓰기 PC 로깅 → `analyze_log.py` → 지배 writer = 복사 루프). 에뮬레이터 필요.
 - 폐기한 가정: "static capstone으로 드롭 명령 특정 가능" → 간접 디스패치로 반증됨.
 
+## §7-2 라이브 데이터경로 [PROVEN] (2026-06-29, 사용자 라이브 캡처)
+사용자가 패치 ROM을 DeSmuME 실구동 → 인트로 대사 밴드에 **우리 한글 글리프 바이트가 도달**(형태 변형 확인).
+- 증명: cmap→글리프슬롯→블리터→하단화면 **전 경로가 우리 픽셀을 운반함**(데이터 경로 무결).
+- 미증명(차단): 가독성 — 화면 출력이 정확히 `{5,6,7}` 드롭 시뮬레이션과 일치(달무리 자형 양호하나 가운데 3컬럼 손실로 판별 불가).
+- 결론: **글리프/폰트 문제 아님. §7-4 드롭 제거가 가독성의 유일 차단요인**으로 최종 확정. 폰트 파이프라인은 정상.
+
+## §7-4 심층 RE 결과 — 드롭은 OBJ 스프라이트 표시 계층 (2026-06-29~30, 라이브 트랩 다수)
+동적 트랩(`ctw_band_trap2`/`ctw_dataflow`/`ctw_oam` + `analyze_shot2`)으로 대사 렌더 경로 완전 추적:
+
+**파이프라인 (확정):**
+1. 문자열 렌더 함수 0x02000C80~0x02000E80 (ARM): 각 글자 cmap 조회→글리프를 **8x8 4bpp 타일로 1:1 패킹**.
+   blitter 내부 0x02000D64 `ldrb r1,[fp],#1`, 8컬럼마다 `stmeq ip!,{r2-r9}` 타일 flush. **드롭 없음**(컬럼 1:1).
+   런타임 폰트 @0x023A6C20, 타일 출력버퍼(r12) ~0x023B7440.
+2. memcpy 0x02137914 (ARM, 32B 블록복사 1:1): 타일버퍼 → **OBJ VRAM**. 관측: src=0x023B8140 → **dest=0x0661B800** cnt=0x60.
+3. 표시: **하단화면 OBJ 스프라이트 6개, 각 32×16px, y=162, 자간 32px** (x=39,71,103,135,167,199), pal=0, tile 880~894.
+   OBJ tile boundary = **128B** (tile 880×128 = 0x1B800 = memcpy dest와 일치).
+
+**결론:** blitter도 memcpy도 1:1 → **VRAM엔 온전한 글자**가 들어감. `{5,6,7}` 단편화(width-8 solid→5컬럼 실측,
+width-10→[0-4,갭,8,9])는 **타일→스프라이트 표시 매핑**에서 발생. 워크어라운드 전부 실패:
+- width=8 단일타일: 여전히 5컬럼 (드롭 회피 못함).
+- 2셀 렌더(좌4+우4): 글자로 안 모임 (자간/배치가 예측대로 안 됨).
+→ **어떤 글리프 데이터 트릭으로도 못 피함. 표시계층(스프라이트 타일배열/매핑) 명령을 고쳐야만 해결.**
+
+**막힌 지점(정적 한계):** 단편화를 일으키는 정확한 명령을 정적으로 특정 불가 —
+문자열렌더 호출자는 간접 디스패치, memcpy 호출자 단서(r3)는 데이터였음, idiom 스캔은 오탐.
+**남은 유일 경로 = 디버거로 표시루틴 single-step** (타일→스프라이트 매핑/자간 산출을 실행 추적).
+DeSmuME 0.9.13 릴리스는 GDB 스텁(`--arm9gdb`) 미포함, Lua CLI 자동실행 없음 → 현 도구로는 불가.
+재개 시: **melonDS GDB 스텁** 또는 **no$gba** 또는 **DeSmuME 디버그 빌드**로 0x02000C80 실행BP→단계실행,
+타일 dest/자간 산출 명령 특정 → in-place 패치 → `dalmoori_extract.py build` 재투입.
+
+**준비 완료:** 드롭만 풀리면 `gtactw_jp_DALMOORI.nds`(달무리 8px 전폭)가 즉시 또렷한 한글로 표시됨(시뮬레이션 검증).
+
 ## 현재 병목 (에뮬레이터 게이트)
 DeSmuME 0.9.13 CLI Lua 자동실행 없음 + 데스크톱 접근 불가(2026-06-29) → 아래 둘 다 대기:
 - §7-2 라이브 가시성 확인: `gtactw_jp_KRPOC2.nds`(인트로 17자 패치 완료) 부팅 → `ctw_drive.lua` 자동 캡처.
@@ -115,3 +147,93 @@ DeSmuME 0.9.13 CLI Lua 자동실행 없음 + 데스크톱 접근 불가(2026-06-
 - 승격 지식: 한글 글리프는 달무리 native 8px 이식(다운스케일·수작업 금지). [[hangul-glyph-handdesign]]
 - 라이선스: Apache 2.0 → ROM 패치 재배포 OK, `fonts/dalmoori/LICENSE`+저작권 표기 유지.
 - 승격 안 할 임시물: `gtactw_jp_DALMOORI.nds`(§7-4 후 재빌드 예정), 프리뷰 PNG들.
+
+---
+
+## §7-5 NDS 재개 (2026-07-04) — Ghidra 도입 + 정적 호출자 추적 최종 배제
+
+이전 세션(§7-4) 이후 PSP 작업에서 확보한 **Ghidra 12.1.2**를 NDS ARM9에 적용해 재개.
+
+### 신규 자산
+- **ARM9 압축해제 RAM 이미지**: `nds_arm9_decompressed.bin` (ndspy `codeCompression.decompress`, base 0x02000000). 코드검증 OK (0x02000D64 = `0xe4db1001` ldrb r1,[fp],#1, FINDINGS와 일치).
+- **Ghidra NDS 프로젝트**: `E:/tools/ghproj/CTW_NDS` (ARM:LE:32:v5 임포트+분석 완료). 스크립트 `E:/tools/ghidra_scripts/Nds*.java`.
+- **전 오버레이 추출**: `nds_overlays/ov000~191_*.bin` (192개, ndspy). ram 0x21fe2e0(OV0-1)/0x2221780/0x2235860.
+
+### Ghidra 디컴파일 확정 — 블리터 FUN_02000c80 (기존 capstone보다 명확)
+- **비례폭 서브타일 글리프 패커**: `param_1 & 7` = 시작컬럼(x&7), (x&7)*4비트 로테이트로 타일 내 임의 x에 글리프 배치. `param_3,param_4,r4~r9` = 8행 누산기. cmap `*(DAT_02000c60 + (char & 0xffff3fff)*4)`, 글리프ptr = base+(rec>>0x10), 플래그 0x100/0x200=byte/halfword 패킹. **컬럼 1:1, 드롭 없음 재확인.**
+
+### ★정적 호출자 추적 최종 배제 (§7-4 "동적 필요" 결론 확정)
+- Ghidra 참조: 0x02000c80로의 참조 **0건**.
+- ARM9 전체 + **오버레이 192개 전수**에서 워드 0x02000c80/0x02000f18/0x0200155c(블리터주소) **어디에도 없음**.
+- → 블리터는 **주소가 저장되지 않은 계산된 분기/런타임 포인터**로 호출. 정적으로 호출자·표시(OAM)로직 특정 **불가 확정**. {5,6,7}드롭은 여전히 표시계층(OAM 스프라이트 매핑/자간).
+
+### 남은 유일 경로 = 동적 트레이스 (도구 준비 완료)
+- **melonDS 1.1** 다운로드·설치: `E:/tools/melonds/melonDS.exe` (GDB 스텁 내장).
+- **다음 단계**: melonDS Config→Emu settings→**GDB 스텁 켜기(ARM9 :3333) + JIT off** → DALMOORI ROM 부팅 → **파이썬 ARM GDB RSP 클라이언트**(PSP의 wslib.py처럼 구현)로 블리터 0x02000c80 실행BP → 히트시 **LR/스택 = 호출자**(로드된 오버레이) 읽기 → 그 오버레이 Ghidra 로드·디컴파일 → 자간/OAM 산출 명령 특정 → in-place 패치 → `dalmoori_extract.py build` 재투입.
+- OAM 참조 오버레이 후보(mem_7000000): OV73,87,88,106,112,114,145,148,153,154,168,170,172,173,176,190.
+
+### §7-5b 동적 트레이스 시도 — melonDS GDB 스텁 버그 (2026-07-04)
+- **ARM GDB RSP 클라이언트 구현 완료**: `nds_gdb.py` (PSP wslib.py의 NDS판; interrupt/read_regs/read_mem/add_bp/cont/step). 작동준비.
+- **melonDS 1.1 설정**: TOML `[JIT] Enable=false` + `[Instance0.Gdb] Enabled=true` + `[Instance0.Gdb.ARM9] Port=3333, BreakOnStartup=true`. 포트 3333/3334 LISTENING 확인.
+- **★블로커: melonDS 1.1 GDB 스텁이 모든 TCP 연결을 즉시 닫음.** 내 파이썬 클라 + **실제 arm-none-eabi-gdb 둘 다 "Target disconnected"** = 에뮬레이터 빌드 버그(strings에 `[GDB] winsock could not be initialized` 존재). 설정은 정확. 이 melonDS 빌드 자체 문제.
+- **대안 준비**: `ctw_blitcaller.lua` (DeSmuME 0.9.13 Lua, `memory.registerexec(0x02000C80)`→호출자 LR/스택 로깅→blitcaller_log.txt). 이전 세션서 DeSmuME Lua는 검증됨.
+- **다음 (하이브리드)**: ①DeSmuME GUI로 ctw_blitcaller.lua 실행→대사화면 진행→블리터 **호출자 오버레이 PC 획득** ②그 오버레이(nds_overlays/ovNNN)를 Ghidra 로드(base=해당 ramAddr)·디컴파일→자간전진/OAM 스프라이트 셋업 로직 특정→{5,6,7}드롭 명령 확정→in-place 패치. **or** 다른 GDB지원 NDS에뮬(no$gba, melonDS 타버전) 확보 후 nds_gdb.py 재사용.
+
+### §7-5c ★동적 디버거 돌파 — melonDS 1.0 GDB + arm-gdb 헤드리스 (2026-07-04)
+**이전 세션의 근본 블로커("작동하는 NDS 디버거 없음")를 해결.**
+- **melonDS 버전별 GDB 스텁**: 0.9.5=**GDB 없음**(1.0부터 추가), **1.1=버그**(모든 연결 즉시 닫음, arm-gdb로도 재현), **1.0=작동!** (E:/tools/melonds10). 설정: `melonDS.toml` `[JIT] Enable=false`+`[Instance0.Gdb] Enabled=true`+`[Instance0.Gdb.ARM9] Port=3333`. 포트 3333(ARM9)/3334(ARM7).
+- **arm-none-eabi-gdb로 헤드리스 트레이스**(GUI 불필요! 소켓만): `arm-none-eabi-gdb -batch -x script.gdb`, `target remote 127.0.0.1:3333`, `break *addr`/`continue`/`dump binary memory`/레지스터. `nds_gdb.py`(파이썬 RSP)는 재접속 시 스텁 flaky — **arm-gdb 배치가 안정적**. 실행: `melonDS.exe <rom>` 자동부팅.
+- **★블리터 호출자 = 레이아웃 함수 0x020064fc (THUMB, 메인 ARM9)**. 동적 캡처(LR=0x0200653f 홀수=Thumb). 정적 참조 0건이었던 이유=간접호출. 블리터 실제진입=**0x02000c68**(0x02000c80은 내부). 높이별 디스패치: h0→blx 0x2000c68+0x2000e84, h2→0x20012f8+0x20014d8, h4→0x2000fcc+0x2001164.
+- **레이아웃 동작(트레이스 확인)**: 각 글리프를 **버퍼 r5(0x02378240)와 r5+r6(r6=0x60=96B) 두 곳에 렌더**(메인/서브화면 등 이중버퍼). r0=char ptr(0x0217222c), r7=글리프소스. cmap `rec=*(DAT_02000c60+(char&0xffff3fff)*4)`, width=rec&0xff, off=rec>>0x10, 플래그0x100/0x200. **블리터 1:1 재확인 → 드롭은 OAM 표시계층**(FINDINGS §7-4 결론 유지).
+- **OAM 덤프 능력 확립**: arm-gdb `dump binary memory oam.bin 0x07000000 0x07000800`(메인+서브). 디코더=파이썬(어파인매트릭스/크기/타일). MOSAIC=0. 단 **부팅화면엔 텍스트 OBJ 스프라이트 없음**(대사만 OBJ). 
+- **남은 단계(입력 필요)**: 대사 화면 도달 → OAM 덤프 → 스프라이트 타일→화면 매핑/자간/어파인 디코드 → {5,6,7}드롭 명령 확정 → in-place 패치 → dalmoori 재빌드. **대사 도달엔 A버튼 입력 필요**(인트로가 입력대기; ctw_trap_auto.lua식 자동매시). 현 스케줄실행은 computer-use 승인 불가라 입력 막힘 → **인터랙티브 세션에서 대사 도달 후 OAM 덤프가 다음 액션.** 도구 전부 작동확인.
+
+### §7-5d OAM 라이브 덤프 성공 + 입력게이트 (2026-07-04)
+- **arm-gdb로 라이브 OAM 덤프 성공**: 타이틀/메뉴 화면서 서브OAM 26 스프라이트 확보(메인0). 어파인 없음(aff=0), MOSAIC=0.
+- **★이중렌더가 OAM에도 확인**: 다수 스프라이트가 **x와 x+1에 중복**(tile856@x10,11 / tile860@x40,41 / tile832@x16,17 / tile880@x80,81). = 레이아웃함수 0x020064fc의 2회렌더(버퍼r5+r5·0x60)가 표시레벨서 볼드/섀도로 나타남.
+- **한계**: ①{5,6,7}드롭은 **인트로 대사 밴드(6스프라이트 32×16 @y162)** 특정 — 타이틀엔 없음. 대사도달=A버튼(인트로 입력대기). 현 스케줄실행=computer-use 승인불가→입력막힘. ②melonDS 1.0 스텁이 **대용량(128KB) dump에 packet error** — 소용량(≤수KB) 덤프·레지스터·BP는 안정.
+- **인터랙티브 세션 재개절차(전부 검증됨)**: ①melonDS 1.0(E:/tools/melonds10) + gtactw_jp_DALMOORI.nds 부팅 ②computer-use로 New Game→인트로 대사 도달(A매시) ③arm-gdb `dump binary memory oam.bin 0x07000000 0x07000800`(2KB, 안정) + 소용량 OBJVRAM청크 ④파이썬 디코더로 대사스프라이트 타일→화면 매핑 분석→{5,6,7}드롭 명령(자간/타일스트라이드/어파인) 확정 ⑤in-place 패치→dalmoori 재빌드. 스크립트: r6.gdb/oam4.gdb, nds_gdb.py, ctw_oam2.lua.
+
+### §7-5e ★전체 텍스트렌더 콜체인 동적 규명 (2026-07-04, melonDS 1.0 GDB)
+입력 없이도 타이틀/메뉴 텍스트가 같은 시스템을 쓰므로 arm-gdb 실행BP+LR로 전 체인 특정:
+```
+입력폴링 0x021375xx (KEYINPUT 0x04000130 읽기, 게임이 여기서 입력대기)
+  → 텍스트렌더러 0x02006d36 (Thumb; r0=출력구조체0x027e3190, r1=문자열0x0217222c, r2=버퍼0x027e31ec, r3=dest0x0237e468)
+    → 오케스트레이터 0x02006638 (Thumb; 정렬 좌/중/우[flag 0x0000/0x4000/0x8000], 문자열루프, cmap width, 타일컬럼 경계체크)
+      → 글리프레이아웃 0x020064fc (Thumb; 글리프당 버퍼 r5·r5+0x60 2회렌더, 높이디스패치)
+        → 블리터 0x02000c68 (ARM; 컬럼 1:1 패킹, stmeq 8컬럼=8x8 4bpp타일 32B) — 드롭없음 재확인
+```
+- **입력주입 불가 확정**: KEYINPUT(0x04000130) GDB write 안먹힘(하드웨어백드, 프론트엔드 덮음), rwatch 미발화. computer-use=스케줄실행 승인불가. → **대사도달엔 인터랙티브 입력 필수.**
+- **드롭 유력단서(§7-4 재확인)**: memcpy 0x02137914가 글리프당 **96바이트(=3타일)** 를 OBJ VRAM에 복사, 그러나 **DISPCNT sub=0x211a10 → OBJ 1D매핑 타일경계=128바이트**(bit4=1, bit20-21=2 → 32<<2). **96 vs 128 = 32바이트(1타일=8컬럼) 갭** = {5,6,7}드롭의 표시계층 원인 후보. (대사 OAM 덤프로 확정 필요.)
+- **인터랙티브 재개 즉시절차**: melonDS 1.0 부팅→computer-use A매시로 대사도달→`dump binary memory oam.bin 0x07000000 0x07000800`(2KB) + OBJ VRAM 소청크→96/128 매핑·스프라이트 타일번호 확인→드롭명령(memcpy cnt or OAM 타일할당) 확정→패치. 스크립트 orch.gdb/orch2.gdb/oam4.gdb/keyfmt.gdb.
+
+---
+
+## §7-6 ★★★ §7-4 최종 해결 — "컬럼 드롭"은 존재하지 않음 (2026-07-05, computer-use + melonDS 1.0 GDB 라이브)
+
+이 세션에서 대사 화면에 실제로 도달(슬롯2 세이브스테이트 로드)해 OAM/OBJ-VRAM/글리프소스를
+라이브로 떠서 §7-4를 **완전히 규명·수정·검증**. 결론: **{5,6,7} 컬럼 드롭은 애초에 존재하지 않았다.**
+
+### 실기 덤프로 드롭 부재 증명
+- **대사 도달**: DeSmuME 아닌 melonDS 1.0 + `gtactw_jp.ml2`(슬롯2, 인트로 비행기 컷신). F2로 로드→arm-gdb/nds_gdb 단일연결로 OAM(0x07000000) + OBJ VRAM(0x06600000) + 글리프소스 덤프.
+- **OAM 확정**: 대사밴드 = **서브(엔진B) OBJ**. 텍스트 스프라이트 = 64×32(shape1,size3) 또는 32×16, y=162, pal0/9, prio0. 타일 704~952 영역. 어파인 없음(aff=0, PA=0x100 정배율), MOSAIC=0, hflip=0. **가로스케일 없음 → 드롭원인 아님.**
+- **★solid 프로브(결정타)**: 런타임 폰트 글리프 비트맵을 전부 `0xFF`로 채우고(`solid_probe.py`) 대사 렌더 → VRAM 스프라이트가 **컬럼 손실 없이 꽉 찬 solid 블록**으로 표시(`band_solid.png`에 온전한 일본어). **드롭이 있었다면 5,6,7 컬럼이 비어야 하나 완전히 참.** → 표시계층 드롭 **부재 확정**.
+- **★한글 라이브 주입**: dalmoori 8px 한글을 런타임 폰트에 주입→대사가 **풀폭(모든 8컬럼) 한글**로 또렷이 렌더(`kr_pages.png`, 실기 스크린샷). 받침·가로모음 온전.
+
+### 블리터 재해석 — 대사 글리프는 1bpp (2bpp 아님)
+- 블리터 0x02000c68 정밀 디스어셈블: `tst r0,#0x100; bne 0x2000d88`(halfword 경로) / `tst r0,#0x200; ldrbeq`(위상조정). 실제 픽셀로드 = **0x2000d64 `ldrb r1,[fp],#1` = 컬럼당 1바이트(1bpp)**.
+- 레코드 flag byte `0x02` = 워드 `0x200` = **1bpp**(위상 스킵), `0x100`이 halfword(2bpp) 경로. 즉 **대사폰트=1bpp, 1 byte/col, bit y=row y** — kr_poc/dalmoori의 원래 인코딩이 맞았음.
+
+### ★진짜 버그 = 글리프 쓰기주소 0x7c 오프셋
+- **런타임 대사폰트 ROM 소스 = cmapbase = fa − 0x7c**. 블리터 glyphptr = `cmapbase + off`. (fa=0x0079be00=헤더 0200fd06, cmapbase=0x0079bd84.)
+- 실기 검증: `raw[cmapbase+off]` 의 ROM 바이트가 **런타임 글리프와 정확히 일치**(い=`7e8000c0…`, え=`04040202…` MATCH). 시그니처 `7e8000c0`가 ROM 0x0079e0f0 = cmapbase+0x236c 에서 발견돼 base 확정.
+- **kr_poc/이전 dalmoori는 글리프를 `fa+off` 에 기록** = **cmapbase+off 보다 0x7c(124B) 높은 위치** → 매 글리프가 엉뚱한 슬롯을 덮어써 화면엔 "형태 변형"(파편)으로 나타남. **이 0x7c 오프셋이 §7-2의 "형태 변형"과 §7-4 "드롭"으로 오진된 현상의 진짜 원인.**
+
+### 수정 & 검증
+- `dalmoori_extract.py build`에 `BITMAP_BASE_BIAS=-0x7c` 추가 → `raw[fa-0x7c+off]` 기록. 재빌드 → `gtactw_jp_DALMOORI.nds`.
+- **전파 검증(실기 GDB)**: 부팅한 DALMOORI ROM의 런타임 폰트를 읽으니 패치 슬롯이 **dalmoori 한글로 정확히 로드**됨(아/버/죽/가 풀폭 확인, `prop_check.py`). ROM→런타임 전파 정상.
+
+### 남은 작업 (§7-4와 무관, 번역-통합 계층)
+- 인트로 **화면 표시**를 한글로 만들려면 인트로가 쓰는 **실제 문자코드→한글** 위치매핑 필요. kr_poc의 `INTRO` 슬롯목록은 실제 인트로 코드(예: 라인1 "親父が死んだ… クーロンで暗殺された")와 불일치(추정치). 이는 GXT 스크립트 번역/코드매핑 작업으로, 렌더링·드롭 규명과 별개.
+- **도구/방법 확립**: 블리터 BP로 실제 코드 포착(`cap_line1.py`), 코드→한글 매핑 주입(`inject_known.py`는 슬롯2 대사에서 풀폭 한글 실기표시 성공). 이 매핑을 인트로 전 라인에 적용→ROM 슬롯 패치하면 완결.
+- **melonDS 1.0 GDB 스텁 주의**: 반복 TCP 연결 시 스텁 사망(프롬프트 기록과 일치). 세션당 **단일 연결** 권장. halt 후 반드시 `c`(continue) 보내야 에뮬 재개(안 하면 화면 프리즈).

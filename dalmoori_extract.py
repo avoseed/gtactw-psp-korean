@@ -134,20 +134,27 @@ def main():
         img.save('dalmoori_preview.png')
         print('wrote dalmoori_preview.png  (chars=%d)' % len(text))
     elif cmd == 'build':
-        # 인트로 17자를 전폭 1:1로 슬롯에 in-place 기록 (§7-4 후 투입용)
+        # 인트로 17자를 전폭 1:1로 슬롯에 in-place 기록.
+        # §7-4 최종 규명(2026-07-05, 실기 GDB): '{5,6,7} 컬럼 드롭'은 존재하지 않음.
+        #   블리터(0x02000c68)는 1bpp(컬럼당 1바이트)·1:1. flag 0x200=1bpp 위상조정, 0x100=halfword.
+        #   진짜 버그는 kr_poc/이전 build가 글리프를 fa+off 에 써서 0x7c 어긋난 위치에 기록한 것.
+        #   런타임 대사폰트 ROM 소스 = cmapbase = fa - 0x7c (블리터 glyphptr = cmapbase+off).
+        #   실기 검증: cmapbase+off 의 ROM 바이트가 런타임 글리프와 정확히 일치(い/え MATCH).
         from kr_poc import font_base, read_recs, INTRO
+        BITMAP_BASE_BIAS = -0x7c   # 핵심 수정: 글리프 비트맵은 fa-0x7c 기준
         t, h = measure_cell()
         raw = bytearray(open('gtactw_jp.nds', 'rb').read())
         fa = font_base(raw); n, recs = read_recs(raw, fa)
+        bmp_base = fa + BITMAP_BASE_BIAS
         done = []
         for slot, ch in INTRO:
             w, fl, off = recs[slot]
-            cols = cols_of(ch, w, t, h)  # 전폭, 드롭 역보정 없음 (§7-4 후 전제)
+            cols = cols_of(ch, w, t, h)  # 전폭 1bpp 1:1, 드롭 역보정 없음(드롭 없음 확정)
             for x in range(w):
-                raw[fa + off + x] = cols[x]
+                raw[bmp_base + off + x] = cols[x]
             done.append((slot, ch, w))
         open('gtactw_jp_DALMOORI.nds', 'wb').write(raw)
-        print('wrote gtactw_jp_DALMOORI.nds  (전폭 1:1, §7-4 후 정상 표시)')
+        print('wrote gtactw_jp_DALMOORI.nds  (전폭 1bpp 1:1, cmapbase=fa-0x7c 보정)')
         for slot, ch, w in done:
             print('  slot %4d <- %r  width=%d' % (slot, ch, w))
     else:

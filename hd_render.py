@@ -59,51 +59,53 @@ if WEIGHT > 0:
         font.set_variation_by_axes([WEIGHT]); print("VF weight ->", WEIGHT)
     except Exception as e:
         print("VF weight set failed:", e)
-# 핵심: 가로=advance 중심(anchor 'ms'), 세로=일정 베이스라인 -> 모든 글자 균일.
-# + 각 글리프를 셀 경계로 클리핑 -> 세로 누출(노이즈 점) 차단.
-# + 문장부호(마침표/쉼표)는 좌측 정렬 -> 앞 글자에 붙임.
+# 정렬규칙(1·2번 아틀라스 통일): 한글/영문/숫자=잉크 실측 후 셀 가로'중앙',
+#   문장부호(.,·'")=좌측/자연 배치(가운데 정렬 시 어색), 넓으면 다운스케일(잘림 방지), 세로=베이스라인.
 BASE_R = float(sys.argv[9]) if len(sys.argv) > 9 else 0.82   # 베이스라인 세로위치(셀 대비)
-PUNCT_LEFT = set('.,·')
-for ch, ax, ay, aw in snapped:
-    cw = aw * S; chh = CELLH * S
-    pad = fsize
-    tmp = Image.new("L", (cw + 2 * pad, chh + 2 * pad), 0)
-    dd = ImageDraw.Draw(tmp)
+PUNCT_LEFT = set(".,·'\"`")
+
+def render_cell(ch, aw):
+    cw = aw * S; chh = CELLH * S; pad = fsize
+    big = Image.new("L", (cw + 4 * pad, chh + 2 * pad), 0)
     by = pad + chh * BASE_R + VOFF
-    if ch in PUNCT_LEFT:
-        dd.text((pad + 1.5 * S + HOFF, by), ch, font=font, fill=255,
-                anchor="ls", stroke_width=int(STROKE))      # 좌측+베이스라인
-    else:
-        dd.text((pad + cw / 2.0 + HOFF, by), ch, font=font, fill=255,
-                anchor="ms", stroke_width=int(STROKE))       # advance중심+베이스라인
+    ImageDraw.Draw(big).text((2 * pad + HOFF, by), ch, font=font, fill=255,
+                             anchor="ls", stroke_width=int(STROKE))
     if BIN > 0:
-        tmp = tmp.point(lambda v: 255 if v >= BIN else 0)
-    cell = tmp.crop((pad, pad, pad + cw, pad + chh))         # 셀 경계로 클리핑
-    white = Image.new("RGBA", cell.size, (255, 255, 255, 0))
-    white.putalpha(cell)
+        big = big.point(lambda v: 255 if v >= BIN else 0)
+    bbox = big.getbbox()
+    if not bbox: return None
+    ix0, _, ix1, _ = bbox; iw = ix1 - ix0
+    strip = big.crop((ix0, pad, ix1, pad + chh))       # 잉크 가로폭 x 셀높이(세로 baseline 유지)
+    cell = Image.new("L", (cw, chh), 0)
+    if ch in PUNCT_LEFT:
+        cell.paste(strip, (int(round(1.0 * S)), 0))     # 좌측 소여백(자연)
+    elif iw > cw:
+        cell.paste(strip.resize((cw, chh), Image.LANCZOS), (0, 0))   # 다운스케일(잘림 방지)
+    else:
+        cell.paste(strip, ((cw - iw) // 2, 0))          # 가로 중앙
+    return cell
+
+for ch, ax, ay, aw in snapped:                          # 한글
+    c = render_cell(ch, aw)
+    if c is None: continue
+    white = Image.new("RGBA", c.size, (255, 255, 255, 0)); white.putalpha(c)
     base.alpha_composite(white, (int(round(ax * S)), int(round(ay * S))))
 
 # --- ASCII/라틴/숫자/기호 HD (게임 ASCII폰트: glyph_index = codepoint - 0x20, glyph0=space, 행0~1) ---
 n_ascii = 0
 for c in range(0x21, 0x7f):
-    gi = c - 0x20          # off-by-one 수정: 원본 glyph0=space(0x20)
+    gi = c - 0x20
     if gi >= ng:
         break
     aw2, ax2, ay2 = AUTH[gi]
     if ay2 >= 24:          # 행0(y=0),행1(y=12)만 = ASCII 영역
         continue
     ch2 = chr(c)
-    cw = aw2 * S; chh = CELLH * S; pad = fsize
     draw.rectangle([ax2 * S, ay2 * S, (ax2 + aw2) * S - 1, (ay2 + hgt) * S - 1],
                    fill=(255, 255, 255, 0))
-    tmp = Image.new("L", (cw + 2 * pad, chh + 2 * pad), 0)
-    by = pad + chh * BASE_R + VOFF
-    ImageDraw.Draw(tmp).text((pad + HOFF, by), ch2, font=font, fill=255,
-                             anchor="ls", stroke_width=int(STROKE))   # 좌측+베이스라인
-    if BIN > 0:
-        tmp = tmp.point(lambda v: 255 if v >= BIN else 0)
-    cell = tmp.crop((pad, pad, pad + cw, pad + chh))
-    white = Image.new("RGBA", cell.size, (255, 255, 255, 0)); white.putalpha(cell)
+    cimg = render_cell(ch2, aw2)
+    if cimg is None: n_ascii += 1; continue
+    white = Image.new("RGBA", cimg.size, (255, 255, 255, 0)); white.putalpha(cimg)
     base.alpha_composite(white, (int(round(ax2 * S)), int(round(ay2 * S))))
     n_ascii += 1
 print("ASCII HD glyphs:", n_ascii)

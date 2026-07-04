@@ -85,12 +85,22 @@ def encode(text):
             else: syms.append(get_cp(ch))                   # Hangul & others -> atlas cell
     return syms
 
+# atlas_glyphs.json 세그먼테이션 팬텀 보정: 일부 한자가 획 단위로 잘못 쪼개져 셀이 과다 생성됨.
+#   "川"(587-589, 3조각=+2), "北"(1131-1132, 2조각=+1). 이 뒤 셀들은 게임 실제 위치보다 앞으로 밀려,
+#   게임은 우리가 그린 곳보다 +drift 셀 뒤를 샘플링 -> 특정 음절이 인접 음절로 표기됨.
+#   해결: 각 글자를 ATLAS_GLYPHS[cell+drift]에 그려 게임 샘플 위치와 일치시킴(ROM/배정 불변).
+def _atlas_drift(cell):
+    d = 0
+    if cell > 589:  d += 2      # "川"이 587-589 3셀로 분할(+2)
+    if cell > 1132: d += 1      # "北"이 1131-1132 2셀로 분할(+1)
+    return d
+
 # ---- render assigned cells into atlas ----
 def render_atlas():
     base = orig.copy(); px = base.load(); f = ImageFont.truetype(KF, 10)
     cells = []   # (ch, cellx, y0, y1)
     for ch, cp in assign.items():
-        cell = cp - C0
+        cell = (cp - C0) + _atlas_drift(cp - C0)   # 게임 실제 샘플 위치로 보정
         if not (0 <= cell < len(ATLAS_GLYPHS)): continue
         r, lx, sw = ATLAS_GLYPHS[cell]
         if r >= len(kb): continue

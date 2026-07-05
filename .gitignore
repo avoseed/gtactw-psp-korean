@@ -77,3 +77,15 @@ nds_arm9_raw.bin
 nds_arm9_decompressed.bin
 psp/ge_all.bin
 psp/native_font_RE/frame_gedump.ppge
+
+# --- More emulator savestates / saves ---
+*.ml6
+*.ml[0-9]
+*.sav
+
+# --- Session backups (kept locally, not in history) ---
+*.bak_before_*
+translations.json.bak_*
+
+# --- Scratch review workspace ---
+scratchpad_review/

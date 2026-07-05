@@ -29,6 +29,8 @@ BDF_FONTS={'galmuri7':'fonts/ext/Galmuri7.bdf', 'galmuri7_wide':'fonts/ext/Galmu
 # galmuri7_wide = Galmuri7(8px 전용, ㄹ 등 획분리 깨끗)을 '가로 nearest-neighbor 확대'(WIDEN폭)로 크게.
 #   세로는 그대로(획 안 뭉갬) → 크게 보이되 식별성 유지. Galmuri11류 축소는 ㄹ 뭉갬으로 불가.
 FONTKEY=os.environ.get('KR_FONT','dalmoori')   # 확정폰트: dalmoori(정확 픽셀격자 변환). 한글+ASCII+부호 통일
+# 149 크래시 이분탐색용: 이 json_si 범위 [LO,HI)만 번역, 나머지는 원문유지. 기본=전체.
+KR149LO=int(os.environ.get('KR_149LO','-1')); KR149HI=int(os.environ.get('KR_149HI','9999999'))
 WIDEN=int(os.environ.get('KR_WIDE','9'))  # 가로확대 목표폭(<=10, galmuri7_wide용)
 OUT=os.environ.get('KR_OUT', 'gtactw_jp_KR.nds' if FONTKEY in ('dalmoori','galmuri7','galmuri7_wide','galmuri9_8','galmuri11_8','custom') else 'gtactw_jp_KR_%s.nds'%FONTKEY)
 _THRESH=100
@@ -189,6 +191,11 @@ def main():
     def rec(idx): return struct.unpack_from('<BBH',raw,cmapbase+idx*4)
 
     tr=json.load(open('translations.json',encoding='utf-8'))
+    # NDS 전용 간결본 오버라이드(트림 회피용). PSP는 정본 원본 유지, NDS만 이걸로 짧게.
+    tr_nds={}
+    if os.path.exists('translations_nds.json'):
+        tr_nds=json.load(open('translations_nds.json',encoding='utf-8'))
+        print('NDS 간결 오버라이드: %d컨테이너'%len(tr_nds))
     cmap=json.load(open('nds_container_map.json'))
     # capacity = 파일순서상 다음 DS_GXT 컨테이너까지(전체 196개 기준!).
     # 매핑된 175개만 쓰면 사이에 낀 미매핑 컨테이너를 덮어써 손상됨(부팅 hang 원인).
@@ -210,6 +217,9 @@ def main():
     def tstr(ji,info,si):
         sm=info.get('strmap')
         jsi=sm.get(str(si),si) if sm else si
+        if ji=='149' and not (KR149LO<=int(jsi)<KR149HI): return ''  # 149 이분탐색 범위밖=원문유지
+        if ji in tr_nds and str(jsi) in tr_nds[ji]:  # NDS 간결본 우선(트림 회피)
+            return tr_nds[ji][str(jsi)]
         return tr[ji].get(str(jsi),'')
 
     # --- 전역 음절 수집(제어코드/ASCII 제외한 모든 문자) ---

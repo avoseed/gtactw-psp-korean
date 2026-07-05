@@ -60,13 +60,19 @@ def main():
             import bisect; i=bisect.bisect_left(allc,off)
         return (allc[i+1]-off) if i+1<len(allc) else 0x400
 
+    # NDS 문자열 인덱스 si -> 번역 문자열(strmap: nds_si -> json_si)
+    def tstr(ji,info,si):
+        sm=info.get('strmap')
+        jsi=sm.get(str(si),si) if sm else si
+        return tr[ji].get(str(jsi),'')
+
     # --- 전역 음절 수집(제어코드/ASCII 제외한 모든 문자) ---
     syset=[]; seen=set()
     for ji,info in cmap.items():
         if ji not in tr: continue
         nstr=int(info['nstr'])
         for si in range(nstr):
-            for typ,val in tokenize(tr[ji].get(str(si),'')):
+            for typ,val in tokenize(tstr(ji,info,si)):
                 if typ!='ch': continue
                 o=ord(val)
                 if val=='\n' or (0x20<=o<0x7f): continue
@@ -108,8 +114,9 @@ def main():
     def is_ctrl(code):  # 트림 금지 코드(제어/마커)
         return code>=0xff00 or code<0x20
 
-    def build_container(nstr,tcont,capacity):
-        strs=[enc_string(tcont.get(str(si),'')) for si in range(nstr)]
+    def build_container(ji,info,capacity):
+        nstr=int(info['nstr'])
+        strs=[enc_string(tstr(ji,info,si)) for si in range(nstr)]
         def total():
             return 8+sum(2+2*len(s) for s in strs)
         # 트림: 최장 문자열의 끝쪽 '비제어' 코드부터 제거
@@ -129,11 +136,19 @@ def main():
             buf+=struct.pack('<H',len(s)); buf+=struct.pack('<%dH'%len(s),*s)
         return buf,trimmed,total()<=capacity
 
-    written=0; trimmed_conts=0; total_trim=0; over_fail=0
+    import os
+    # 부팅 hang 유발 컨테이너만 원본 유지. json149=무기/아이템 컨테이너(1391 vs NDS 1215):
+    # 강제매칭 오정렬이 게임 부팅 초기 로드하는 무기데이터를 손상 → 화이트스크린 hang.
+    # 이분탐색으로 149가 유일 범인 확정(나머지 195 전부 번역·부팅OK). 재배치(task#2)로
+    # 정확 인덱스 정렬하면 149도 복원 가능.
+    SKIP=set(x for x in os.environ.get('KR_SKIP','149').split(',') if x)
+    written=0; trimmed_conts=0; total_trim=0; over_fail=0; skipped_risky=0
     for ji,info in cmap.items():
         if ji not in tr: continue
-        off=int(info['nds_off']); nstr=int(info['nstr']); c=cap(off)
-        buf,tr_n,ok=build_container(nstr,tr[ji],c)
+        if ji in SKIP:
+            skipped_risky+=1; continue
+        off=int(info['nds_off']); c=cap(off)
+        buf,tr_n,ok=build_container(ji,info,c)
         if not ok: over_fail+=1; continue
         raw[off:off+len(buf)]=buf
         for k in range(off+len(buf),off+c): raw[k]=0
@@ -141,7 +156,7 @@ def main():
         if tr_n: trimmed_conts+=1; total_trim+=tr_n
 
     open(OUT,'wb').write(raw)
-    print('wrote %s: containers=%d trimmed=%d(%d codes) failed=%d'%(OUT,written,trimmed_conts,total_trim,over_fail))
+    print('wrote %s: containers=%d trimmed=%d(%d codes) failed=%d skipped_risky=%d'%(OUT,written,trimmed_conts,total_trim,over_fail,skipped_risky))
 
 if __name__=='__main__':
     main()

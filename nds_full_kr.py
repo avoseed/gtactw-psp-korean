@@ -15,21 +15,42 @@ from PIL import Image, ImageFont, ImageDraw
 ROM='gtactw_jp.nds'
 FA_OFF=0x1efc00; BIAS=-0x7c
 
-# --- 폰트 교체 가능: KR_FONT=dalmoori|galmuri9|galmuri11 (기본 dalmoori) ---
+# --- 폰트 교체 가능: KR_FONT=galmuri9|dalmoori|galmuri11 (기본 galmuri9) ---
+# galmuri9 = DS 시스템 폰트 계열(가독성 우수). 8px서 오른쪽-tick 모음(ㅏㅐㅑㅒ) tick이
+# 사라져 가=기가 되는 문제를, 그 모음에만 합성 tick을 추가해 해결(KR_TICK, 기본 on).
 FONTS={
     'dalmoori': ('fonts/dalmoori/dalmoori.ttf', 8),
     'galmuri9': ('fonts/ext/Galmuri9.ttf', 9),
     'galmuri11': ('fonts/ext/Galmuri11.ttf', 11),
     'galmuri11b': ('fonts/ext/Galmuri11-Bold.ttf', 11),
 }
-FONTKEY=os.environ.get('KR_FONT','dalmoori')
+FONTKEY=os.environ.get('KR_FONT','galmuri9')
 FONT_TTF,FONT_SIZE=FONTS[FONTKEY]
-OUT=os.environ.get('KR_OUT', 'gtactw_jp_KR.nds' if FONTKEY=='dalmoori' else 'gtactw_jp_KR_%s.nds'%FONTKEY)
+OUT=os.environ.get('KR_OUT', 'gtactw_jp_KR.nds' if FONTKEY=='galmuri9' else 'gtactw_jp_KR_%s.nds'%FONTKEY)
+TICK=os.environ.get('KR_TICK','1')=='1' and FONTKEY.startswith('galmuri')
 _THRESH=100
 _pilfont=ImageFont.truetype(FONT_TTF, FONT_SIZE)
 
+# 오른쪽 tick 모음(중성 index): ㅏ0 ㅐ1 ㅑ2 ㅒ3 -> tick 개수
+_RIGHT_TICK={0:1,1:1,2:2,3:2}
+def _medial(ch):
+    o=ord(ch)
+    if not (0xAC00<=o<=0xD7A3): return None
+    return ((o-0xAC00)%588)//28
+
+def _add_right_tick(cols, nticks):
+    """세로획(오른쪽 rows1~6 대부분 찬 컬럼) 오른쪽에 tick 추가."""
+    vcol=-1
+    for cx in range(9,-1,-1):
+        if sum(1 for ry in range(1,7) if (cols[cx]>>ry)&1)>=4: vcol=cx; break
+    if vcol<0 or vcol+1>=10: return cols
+    t=vcol+1
+    if nticks==1: cols[t]|=(1<<3)
+    else: cols[t]|=(1<<2); cols[t]|=(1<<5)
+    return cols
+
 def glyph_cols(ch, w=10):
-    """폰트 무관 8px 1bpp 컬럼 추출(글리프별 최적 세로창=클리핑 최소)."""
+    """8px 1bpp 컬럼 추출(글리프별 최적 세로창). galmuri+TICK시 ㅏ류 tick 합성."""
     img=Image.new('L',(32,32),0); ImageDraw.Draw(img).text((2,1),ch,font=_pilfont,fill=255)
     bb=img.getbbox()
     if not bb: return [0]*w
@@ -46,6 +67,9 @@ def glyph_cols(ch, w=10):
             sx,sy=x0+cx,top+ry
             if 0<=sx<32 and 0<=sy<32 and px[sx,sy]>=_THRESH: bv|=1<<ry
         cols[cx]=bv
+    if TICK:
+        m=_medial(ch)
+        if m in _RIGHT_TICK: cols=_add_right_tick(cols,_RIGHT_TICK[m])
     return cols
 
 def font_base(raw):
@@ -125,7 +149,7 @@ def main():
         w,fl,off=rec(idx)
         cols=glyph_cols(ch,w)
         for x in range(w): raw[cmapbase+off+x]=cols[x]
-    print('painted %d glyphs [font=%s @%dpx]'%(len(assign),FONTKEY,FONT_SIZE))
+    print('painted %d glyphs [font=%s @%dpx tick=%s]'%(len(assign),FONTKEY,FONT_SIZE,TICK))
 
     def enc_string(text):
         """번역 문자열 전체를 코드열로(제어코드/이름/본문 모두 보존)."""

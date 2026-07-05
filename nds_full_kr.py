@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""NDS 전체 한글화 빌더(in-place) — §7-4/§7-6/§7-7 위에 전 컨테이너로 확장.
+
+- 컨테이너 매핑: nds_container_map.json (json_idx -> NDS off/end/nstr, nstr-LCS 정렬).
+- 번역: translations.json (208 컨테이너 한글). 문자열 인덱스로 대응.
+- 전역 음절→폰트 rec-index 배정(width10, ASCII/제어 슬롯 제외). 코드=0x4000|idx.
+- 글리프: dalmoori 8px 1bpp를 cmapbase+off 에 페인트(§7-6: base=fa-0x7c).
+- 컨테이너 재작성: 마커(ff0c ff00)+sep(20 0a)+본문. 용량초과분은 최장 문자열부터
+  트림해 in-place 수용(재배치 회피). 미매핑 컨테이너는 원본 유지.
+산출: gtactw_jp_KR.nds
+"""
+import struct, json, re, importlib.util
+
+ROM='gtactw_jp.nds'; OUT='gtactw_jp_KR.nds'
+FA_OFF=0x1efc00; BIAS=-0x7c
+
+spec=importlib.util.spec_from_file_location('dal','dalmoori_extract.py')
+dal=importlib.util.module_from_spec(spec); spec.loader.exec_module(dal)
+dal.TTF='fonts/dalmoori/dalmoori.ttf'
+
+def font_base(raw):
+    fat=struct.unpack_from('<I',raw,0x48)[0]
+    wad=struct.unpack_from('<I',raw,fat+194*8)[0]
+    return wad+FA_OFF
+
+TOK=re.compile(r'<([0-9a-fA-F]{2,4})>')
+
+def tokenize(v):
+    """번역 문자열 -> 토큰열. ('ctrl',code) | ('ch',char). 제어코드 보존."""
+    out=[]; i=0
+    while i<len(v):
+        m=TOK.match(v,i)
+        if m:
+            out.append(('ctrl',int(m.group(1),16))); i=m.end()
+        else:
+            out.append(('ch',v[i])); i+=1
+    return out
+
+def main():
+    raw=bytearray(open(ROM,'rb').read())
+    fa=font_base(raw); cmapbase=fa+BIAS
+    n_recs=struct.unpack_from('<H',raw,fa+2)[0]
+    def rec(idx): return struct.unpack_from('<BBH',raw,cmapbase+idx*4)
+
+    tr=json.load(open('translations.json',encoding='utf-8'))
+    cmap=json.load(open('nds_container_map.json'))
+    # capacity = 파일순서상 다음 DS_GXT 컨테이너까지(전체 196개 기준!).
+    # 매핑된 175개만 쓰면 사이에 낀 미매핑 컨테이너를 덮어써 손상됨(부팅 hang 원인).
+    allc=[]; pos=0
+    while True:
+        i=raw.find(b'DS_GXT',pos)
+        if i<0: break
+        pos=i+1
+        ns=struct.unpack_from('<H',raw,i+6)[0]
+        if 0<ns<=4000: allc.append(i)
+    allc=sorted(set(allc))
+    def cap(off):
+        i=allc.index(off) if off in allc else None
+        if i is None:
+            import bisect; i=bisect.bisect_left(allc,off)
+        return (allc[i+1]-off) if i+1<len(allc) else 0x400
+
+    # --- 전역 음절 수집(제어코드/ASCII 제외한 모든 문자) ---
+    syset=[]; seen=set()
+    for ji,info in cmap.items():
+        if ji not in tr: continue
+        nstr=int(info['nstr'])
+        for si in range(nstr):
+            for typ,val in tokenize(tr[ji].get(str(si),'')):
+                if typ!='ch': continue
+                o=ord(val)
+                if val=='\n' or (0x20<=o<0x7f): continue
+                if val not in seen: seen.add(val); syset.append(val)
+    print('global syllables:',len(syset))
+
+    # --- 배정 풀: width10 rec-index >=0x80, 제어/마커 제외 ---
+    reserved=set(range(0,0x80)) | {0xff00&0x3fff, 0xff0c&0x3fff}
+    pool=[]
+    for idx in range(n_recs):
+        if idx in reserved: continue
+        w,fl,off=rec(idx)
+        if w==10: pool.append(idx)
+    print('width10 pool:',len(pool),'need',len(syset))
+    assert len(pool)>=len(syset),'not enough slots'
+    assign={ch:pool[k] for k,ch in enumerate(syset)}
+
+    # --- 글리프 페인트 ---
+    t0,h=dal.measure_cell()
+    for ch,idx in assign.items():
+        w,fl,off=rec(idx)
+        cols=dal.cols_of(ch,w,t0,h)
+        for x in range(w): raw[cmapbase+off+x]=cols[x]
+    print('painted',len(assign),'glyphs')
+
+    def enc_string(text):
+        """번역 문자열 전체를 코드열로(제어코드/이름/본문 모두 보존)."""
+        out=[]
+        for typ,val in tokenize(text):
+            if typ=='ctrl': out.append(val)
+            else:
+                o=ord(val)
+                if val=='\n': out.append(0x0a)
+                elif val==' ': out.append(0x20)
+                elif 0x21<=o<0x7f: out.append(o)
+                else: out.append(0x4000|assign[val])
+        return out
+
+    def is_ctrl(code):  # 트림 금지 코드(제어/마커)
+        return code>=0xff00 or code<0x20
+
+    def build_container(nstr,tcont,capacity):
+        strs=[enc_string(tcont.get(str(si),'')) for si in range(nstr)]
+        def total():
+            return 8+sum(2+2*len(s) for s in strs)
+        # 트림: 최장 문자열의 끝쪽 '비제어' 코드부터 제거
+        trimmed=0
+        while total()>capacity:
+            cand=[i for i in range(nstr) if any(not is_ctrl(c) for c in strs[i])]
+            if not cand: break
+            k=max(cand,key=lambda i:len(strs[i]))
+            # 끝에서 비제어 코드 제거
+            for j in range(len(strs[k])-1,-1,-1):
+                if not is_ctrl(strs[k][j]):
+                    strs[k].pop(j); trimmed+=1; break
+            else:
+                break
+        buf=bytearray(b'DS_GXT'); buf+=struct.pack('<H',nstr)
+        for s in strs:
+            buf+=struct.pack('<H',len(s)); buf+=struct.pack('<%dH'%len(s),*s)
+        return buf,trimmed,total()<=capacity
+
+    written=0; trimmed_conts=0; total_trim=0; over_fail=0
+    for ji,info in cmap.items():
+        if ji not in tr: continue
+        off=int(info['nds_off']); nstr=int(info['nstr']); c=cap(off)
+        buf,tr_n,ok=build_container(nstr,tr[ji],c)
+        if not ok: over_fail+=1; continue
+        raw[off:off+len(buf)]=buf
+        for k in range(off+len(buf),off+c): raw[k]=0
+        written+=1
+        if tr_n: trimmed_conts+=1; total_trim+=tr_n
+
+    open(OUT,'wb').write(raw)
+    print('wrote %s: containers=%d trimmed=%d(%d codes) failed=%d'%(OUT,written,trimmed_conts,total_trim,over_fail))
+
+if __name__=='__main__':
+    main()

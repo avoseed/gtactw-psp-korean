@@ -9,14 +9,44 @@
   트림해 in-place 수용(재배치 회피). 미매핑 컨테이너는 원본 유지.
 산출: gtactw_jp_KR.nds
 """
-import struct, json, re, importlib.util
+import struct, json, re, os
+from PIL import Image, ImageFont, ImageDraw
 
-ROM='gtactw_jp.nds'; OUT='gtactw_jp_KR.nds'
+ROM='gtactw_jp.nds'
 FA_OFF=0x1efc00; BIAS=-0x7c
 
-spec=importlib.util.spec_from_file_location('dal','dalmoori_extract.py')
-dal=importlib.util.module_from_spec(spec); spec.loader.exec_module(dal)
-dal.TTF='fonts/dalmoori/dalmoori.ttf'
+# --- 폰트 교체 가능: KR_FONT=dalmoori|galmuri9|galmuri11 (기본 dalmoori) ---
+FONTS={
+    'dalmoori': ('fonts/dalmoori/dalmoori.ttf', 8),
+    'galmuri9': ('fonts/ext/Galmuri9.ttf', 9),
+    'galmuri11': ('fonts/ext/Galmuri11.ttf', 11),
+    'galmuri11b': ('fonts/ext/Galmuri11-Bold.ttf', 11),
+}
+FONTKEY=os.environ.get('KR_FONT','dalmoori')
+FONT_TTF,FONT_SIZE=FONTS[FONTKEY]
+OUT=os.environ.get('KR_OUT', 'gtactw_jp_KR.nds' if FONTKEY=='dalmoori' else 'gtactw_jp_KR_%s.nds'%FONTKEY)
+_THRESH=100
+_pilfont=ImageFont.truetype(FONT_TTF, FONT_SIZE)
+
+def glyph_cols(ch, w=10):
+    """폰트 무관 8px 1bpp 컬럼 추출(글리프별 최적 세로창=클리핑 최소)."""
+    img=Image.new('L',(32,32),0); ImageDraw.Draw(img).text((2,1),ch,font=_pilfont,fill=255)
+    bb=img.getbbox()
+    if not bb: return [0]*w
+    px=img.load()
+    rows=[y for y in range(32) if any(px[x,y]>=_THRESH for x in range(32))]
+    if not rows: return [0]*w
+    r0,r1=rows[0],rows[-1]
+    if r1-r0<8: top=r0
+    else: top=max(range(0,25),key=lambda r:sum(1 for y in range(r,r+8) for x in range(32) if px[x,y]>=_THRESH))
+    x0=bb[0]; cols=[0]*w
+    for cx in range(w):
+        bv=0
+        for ry in range(8):
+            sx,sy=x0+cx,top+ry
+            if 0<=sx<32 and 0<=sy<32 and px[sx,sy]>=_THRESH: bv|=1<<ry
+        cols[cx]=bv
+    return cols
 
 def font_base(raw):
     fat=struct.unpack_from('<I',raw,0x48)[0]
@@ -90,13 +120,12 @@ def main():
     assert len(pool)>=len(syset),'not enough slots'
     assign={ch:pool[k] for k,ch in enumerate(syset)}
 
-    # --- 글리프 페인트 ---
-    t0,h=dal.measure_cell()
+    # --- 글리프 페인트(선택 폰트) ---
     for ch,idx in assign.items():
         w,fl,off=rec(idx)
-        cols=dal.cols_of(ch,w,t0,h)
+        cols=glyph_cols(ch,w)
         for x in range(w): raw[cmapbase+off+x]=cols[x]
-    print('painted',len(assign),'glyphs')
+    print('painted %d glyphs [font=%s @%dpx]'%(len(assign),FONTKEY,FONT_SIZE))
 
     def enc_string(text):
         """번역 문자열 전체를 코드열로(제어코드/이름/본문 모두 보존)."""

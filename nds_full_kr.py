@@ -306,8 +306,8 @@ def main():
             orig.append(list(struct.unpack_from('<%dH'%ln0,raw,p0))); p0+=2*ln0
         def build_str(si):
             t=tstr(ji,info,si)
-            if t=='':  # 빈 번역: 원본 제어코드(개행 0xa / ff마커)만 보존(스페이서 유지, 텍스트 글리프 제거)
-                return [c for c in orig[si] if c>=0xff00 or c<0x20]
+            if t=='':  # 빈 번역='원문 유지' 의도(크레딧 제작진 실명, 스페이서 등) → 원본 전체 보존.
+                return list(orig[si])
             return enc_string(t)
         strs=[build_str(si) for si in range(nstr)]
         def total():

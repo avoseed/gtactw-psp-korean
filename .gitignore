@@ -23,3 +23,57 @@ __pycache__/
 
 # --- Font download archive (extracted ttf/woff kept) ---
 fonts/*.zip
+
+# --- Copyrighted disc images / ROMs (never commit) ---
+*.iso
+
+# --- ROM-derived large binaries (regenerate from ISO) ---
+*.pak
+*.PAK
+*.wad
+*.WAD
+*.obb
+*.apk
+ROM.TOC
+EBOOT.BIN
+psp/EBOOT.BIN
+psp/native_font_RE/EBOOT_decrypted.bin
+
+# --- Emulator savestates ---
+*.ml1
+*.ml2
+*.ml5
+*.ppst
+*.dsv
+*.ppge
+
+# --- Large deliverable archives / images (regenerate via pipeline + xdelta) ---
+GTACTW-KR-최종모음/배포/*.iso
+GTACTW-KR-최종모음/배포/*.zip
+*.zip.bak
+
+# --- APK under analysis ---
+CTW_Korean.zip
+
+# --- Binary probe dumps / raw backups ---
+*_backup.bin
+*_orig.bin
+*_orig_bytes.bin
+jpprobe_*.bin
+cont_backup.bin
+cont_full_backup.bin
+recent_map.
+
+# --- Deliverable-snapshot binary duplicates (originals kept at repo root) ---
+GTACTW-KR-최종모음/소스/fonts/
+GTACTW-KR-최종모음/소스/gxt_EU.json
+GTACTW-KR-최종모음/소스/gxt_JP.json
+
+# --- Large English GXT reference (regenerate: gxt_extract.py) ---
+gxt_EU.json
+
+# --- Raw / decompressed ROM code dumps (regenerate: ndspy / ge dumps) ---
+nds_arm9_raw.bin
+nds_arm9_decompressed.bin
+psp/ge_all.bin
+psp/native_font_RE/frame_gedump.ppge

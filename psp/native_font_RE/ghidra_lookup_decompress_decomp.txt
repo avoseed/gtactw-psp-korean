@@ -1,0 +1,140 @@
+INFO  Using log config file: jar:file:/E:/tools/ghidra_12.1.2_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+INFO  Using log file: C:\Users\Shin\AppData\Roaming\ghidra\ghidra_12.1.2_PUBLIC\application.log (LoggingInitialization)  
+INFO  Loading user preferences: C:\Users\Shin\AppData\Roaming\ghidra\ghidra_12.1.2_PUBLIC\preferences (Preferences)  
+INFO  Loading previous preferences: C:\Users\Shin\AppData\Roaming\ghidra\ghidra_12.0.4_PUBLIC\preferences (Preferences)  
+INFO  Searching for classes... (ClassSearcher)  
+INFO  Class search complete (1156 ms) (ClassSearcher)  
+WARNING: Final field name in class ghidra.util.charset.CharsetInfo has been mutated reflectively by class com.google.gson.internal.bind.ReflectiveTypeAdapterFactory$2 in unnamed module @60099951 (file:/E:/tools/ghidra_12.1.2_PUBLIC/Ghidra/Framework/Generic/lib/gson-2.13.2.jar)
+WARNING: Use --enable-final-field-mutation=ALL-UNNAMED to avoid a warning
+WARNING: Mutating final fields will be blocked in a future release unless final field mutation is enabled
+INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+INFO  Random Number Generator initialization complete: SHA1PRNG (SecureRandomFactory)  
+INFO  Trust manager disabled, cacerts have not been set (DefaultTrustManagerFactory)  
+INFO  Headless startup complete (3122 ms) (AnalyzeHeadless)  
+INFO  Class searcher loaded 59 extension points (20 false positives) (ClassSearcher)  
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::staticFieldOffset has been called by org.apache.felix.framework.util.SecureAction (file:/E:/tools/ghidra_12.1.2_PUBLIC/Ghidra/Features/Base/lib/org.apache.felix.framework-7.0.5.jar)
+WARNING: Please consider reporting this to the maintainers of class org.apache.felix.framework.util.SecureAction
+WARNING: sun.misc.Unsafe::staticFieldOffset will be removed in a future release
+INFO  HEADLESS Script Paths:
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Processors\JVM\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\FileFormats\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\FunctionID\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\SwiftDemangler\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\PyGhidra\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\SystemEmulation\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Processors\DATA\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Debug\Debugger\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\Base\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Processors\Atmel\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\BSim\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\BytePatterns\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\VersionTracking\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Debug\Debugger-rmi-trace\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Processors\8051\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\MicrosoftCodeAnalyzer\ghidra_scripts
+    E:\tools\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\WildcardAssembler\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Processors\PIC\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\Decompiler\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\GnuDemangler\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\PDB\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\DecompilerDependent\ghidra_scripts (HeadlessAnalyzer)  
+INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+INFO  Opening existing project: E:\tools\ghproj\CTW (HeadlessAnalyzer)  
+INFO  Opening project: E:\tools\ghproj\CTW (HeadlessProject)  
+INFO  REPORT: Processing project file: /CTW_EBOOT.elf (HeadlessAnalyzer)  
+INFO  REPORT: Execute script: D3.java  (HeadlessAnalyzer)  
+INFO  SCRIPT: E:\tools\ghidra_scripts\D3.java (HeadlessAnalyzer)  
+INFO  D3.java> =========== FUNC @ 0x89f8368 =========== (GhidraScript)  
+INFO  D3.java> 
+int FUN_089f8368(int param_1,uint param_2,char param_3)
+
+{
+  uint uVar1;
+  uint uVar2;
+  int iVar3;
+  
+  uVar2 = (uint)*(ushort *)(*(int *)(param_1 + 0xa8) + (param_2 & 0x7ff) * 2);
+  uVar1 = 0xffff;
+  if ((param_3 != '\0') || ((param_2 & 0x80000000) != 0)) {
+    uVar1 = 0xffffffff;
+  }
+  if (uVar2 != 0xffff) {
+    do {
+      iVar3 = *(int *)(param_1 + 0xac) + uVar2 * 0x10;
+      if ((*(uint *)(iVar3 + 8) & uVar1) == param_2) {
+        return *(int *)(param_1 + 0xac) + uVar2 * 0x10;
+      }
+      uVar2 = (uint)*(ushort *)(iVar3 + 0xe);
+    } while (uVar2 != 0xffff);
+  }
+  return 0;
+}
+
+ (GhidraScript)  
+INFO  D3.java> =========== FUNC @ 0x8b11e68 =========== (GhidraScript)  
+INFO  D3.java> 
+undefined4 * FUN_08b11e68(undefined4 *param_1,undefined4 *param_2,uint param_3)
+
+{
+  undefined1 uVar1;
+  undefined4 *puVar2;
+  
+  puVar2 = param_1;
+  if ((0xf < param_3) && ((((uint)param_2 | (uint)param_1) & 3) == 0)) {
+    do {
+      *puVar2 = *param_2;
+      puVar2[1] = param_2[1];
+      puVar2[2] = param_2[2];
+      puVar2[3] = param_2[3];
+      param_3 = param_3 - 0x10;
+      param_2 = param_2 + 4;
+      puVar2 = puVar2 + 4;
+    } while (0xf < param_3);
+    for (; 3 < param_3; param_3 = param_3 - 4) {
+      *puVar2 = *param_2;
+      param_2 = param_2 + 1;
+      puVar2 = puVar2 + 1;
+    }
+  }
+  for (; param_3 != 0; param_3 = param_3 - 1) {
+    uVar1 = *(undefined1 *)param_2;
+    param_2 = (undefined4 *)((int)param_2 + 1);
+    *(undefined1 *)puVar2 = uVar1;
+    puVar2 = (undefined4 *)((int)puVar2 + 1);
+  }
+  return param_1;
+}
+
+ (GhidraScript)  
+INFO  D3.java> =========== FUNC @ 0x89f88f8 =========== (GhidraScript)  
+INFO  D3.java> 
+undefined4 FUN_089f88f8(undefined4 param_1,int *param_2)
+
+{
+  undefined4 uVar1;
+  int *piVar2;
+  
+  piVar2 = (int *)*param_2;
+  uVar1 = 0;
+  if ((*piVar2 == 0x41533031) && (piVar2[2] != -1)) {
+    uVar1 = FUN_089385d8(&DAT_08c11bd0,piVar2[2]);
+    FUN_089f6a4c(piVar2 + 3,*(undefined4 *)(*param_2 + 4),uVar1,*(undefined4 *)(*param_2 + 8));
+  }
+  return uVar1;
+}
+
+ (GhidraScript)  
+INFO  D3.java> =========== FUNC @ 0x8a89d14 =========== (GhidraScript)  
+INFO  D3.java> 
+void FUN_08a89d14(undefined4 param_1,undefined4 param_2)
+
+{
+  FUN_08a89d30(param_1,param_2,0x2901);
+  return;
+}
+
+ (GhidraScript)  
+INFO  REPORT: Save succeeded for processed file: /CTW_EBOOT.elf (HeadlessAnalyzer)  

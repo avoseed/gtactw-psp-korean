@@ -1,0 +1,275 @@
+INFO  Using log config file: jar:file:/E:/tools/ghidra_12.1.2_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+INFO  Using log file: C:\Users\Shin\AppData\Roaming\ghidra\ghidra_12.1.2_PUBLIC\application.log (LoggingInitialization)  
+INFO  Loading user preferences: C:\Users\Shin\AppData\Roaming\ghidra\ghidra_12.1.2_PUBLIC\preferences (Preferences)  
+INFO  Loading previous preferences: C:\Users\Shin\AppData\Roaming\ghidra\ghidra_12.0.4_PUBLIC\preferences (Preferences)  
+INFO  Searching for classes... (ClassSearcher)  
+INFO  Class search complete (1296 ms) (ClassSearcher)  
+WARNING: Final field name in class ghidra.util.charset.CharsetInfo has been mutated reflectively by class com.google.gson.internal.bind.ReflectiveTypeAdapterFactory$2 in unnamed module @60099951 (file:/E:/tools/ghidra_12.1.2_PUBLIC/Ghidra/Framework/Generic/lib/gson-2.13.2.jar)
+WARNING: Use --enable-final-field-mutation=ALL-UNNAMED to avoid a warning
+WARNING: Mutating final fields will be blocked in a future release unless final field mutation is enabled
+INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+INFO  Random Number Generator initialization complete: SHA1PRNG (SecureRandomFactory)  
+INFO  Trust manager disabled, cacerts have not been set (DefaultTrustManagerFactory)  
+INFO  Headless startup complete (3272 ms) (AnalyzeHeadless)  
+INFO  Class searcher loaded 59 extension points (20 false positives) (ClassSearcher)  
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::staticFieldOffset has been called by org.apache.felix.framework.util.SecureAction (file:/E:/tools/ghidra_12.1.2_PUBLIC/Ghidra/Features/Base/lib/org.apache.felix.framework-7.0.5.jar)
+WARNING: Please consider reporting this to the maintainers of class org.apache.felix.framework.util.SecureAction
+WARNING: sun.misc.Unsafe::staticFieldOffset will be removed in a future release
+INFO  HEADLESS Script Paths:
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Processors\JVM\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\FileFormats\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\FunctionID\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\SwiftDemangler\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\PyGhidra\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\SystemEmulation\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Processors\DATA\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Debug\Debugger\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\Base\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Processors\Atmel\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\BSim\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\BytePatterns\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\VersionTracking\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Debug\Debugger-rmi-trace\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Processors\8051\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\MicrosoftCodeAnalyzer\ghidra_scripts
+    E:\tools\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\WildcardAssembler\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Processors\PIC\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\Decompiler\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\GnuDemangler\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\PDB\ghidra_scripts
+    E:\tools\ghidra_12.1.2_PUBLIC\Ghidra\Features\DecompilerDependent\ghidra_scripts (HeadlessAnalyzer)  
+INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+INFO  Opening existing project: E:\tools\ghproj\CTW (HeadlessAnalyzer)  
+INFO  Opening project: E:\tools\ghproj\CTW (HeadlessProject)  
+INFO  REPORT: Processing project file: /CTW_EBOOT.elf (HeadlessAnalyzer)  
+INFO  REPORT: Execute script: DecompFont.java  (HeadlessAnalyzer)  
+INFO  SCRIPT: E:\tools\ghidra_scripts\DecompFont.java (HeadlessAnalyzer)  
+INFO  DecompFont.java> =========== FUNC @ 0x89f756c =========== (GhidraScript)  
+INFO  DecompFont.java> 
+int FUN_089f756c(int param_1,uint param_2)
+
+{
+  ushort uVar1;
+  undefined2 uVar2;
+  int iVar3;
+  int iVar4;
+  int iVar5;
+  
+  iVar4 = FUN_089f8590();
+  if (iVar4 == 0) {
+    uVar1 = *(ushort *)(param_1 + 0xa4);
+    iVar3 = (param_2 & 0x7ff) * 2;
+    iVar4 = (uint)uVar1 * 0xc;
+    uVar2 = *(undefined2 *)(*(int *)(param_1 + 0x9c) + iVar3);
+    iVar5 = *(int *)(param_1 + 0xa0) + iVar4;
+    *(undefined2 *)(param_1 + 0xa4) = *(undefined2 *)(iVar5 + 8);
+    *(undefined2 *)(iVar5 + 8) = uVar2;
+    *(uint *)(*(int *)(param_1 + 0xa0) + iVar4 + 4) = param_2;
+    *(ushort *)(*(int *)(param_1 + 0x9c) + iVar3) = uVar1;
+    iVar4 = *(int *)(param_1 + 0xa0) + iVar4;
+  }
+  return iVar4;
+}
+
+ (GhidraScript)  
+INFO  DecompFont.java> =========== FUNC @ 0x89f8590 =========== (GhidraScript)  
+INFO  DecompFont.java> 
+int FUN_089f8590(int param_1,uint param_2)
+
+{
+  uint uVar1;
+  int iVar2;
+  
+  uVar1 = (uint)*(ushort *)(*(int *)(param_1 + 0x9c) + (param_2 & 0x7ff) * 2);
+  if (uVar1 != 0xffff) {
+    do {
+      iVar2 = *(int *)(param_1 + 0xa0) + uVar1 * 0xc;
+      if (*(uint *)(iVar2 + 4) == param_2) {
+        return *(int *)(param_1 + 0xa0) + uVar1 * 0xc;
+      }
+      uVar1 = (uint)*(ushort *)(iVar2 + 8);
+    } while (uVar1 != 0xffff);
+  }
+  return 0;
+}
+
+ (GhidraScript)  
+INFO  DecompFont.java> =========== FUNC @ 0x8a883c4 =========== (GhidraScript)  
+INFO  DecompFont.java> 
+undefined4 * FUN_08a883c4(undefined4 *param_1,undefined4 param_2,int param_3)
+
+{
+  int iVar1;
+  
+  *param_1 = param_2;
+  iVar1 = *(int *)(&DAT_08da404c + param_3 * 0xc);
+  param_1[1] = iVar1;
+  param_1[2] = (uint)*(ushort *)(iVar1 + 2);
+  FUN_089f756c(&DAT_08c114a0,(&DAT_08c129a6)[*(int *)(&DAT_08da4048 + param_3 * 0xc)]);
+  param_1[3] = 0;
+  return param_1;
+}
+
+ (GhidraScript)  
+INFO  DecompFont.java> =========== FUNC @ 0x8a88b8c =========== (GhidraScript)  
+INFO  DecompFont.java> 
+void FUN_08a88b8c(float param_1,byte *param_2,int param_3,char param_4)
+
+{
+  byte bVar1;
+  int iVar2;
+  int iVar3;
+  int *piVar4;
+  uint uVar5;
+  uint uVar6;
+  uint uVar7;
+  uint uVar8;
+  uint uVar9;
+  undefined1 uVar10;
+  float fVar11;
+  float fVar12;
+  undefined1 local_50;
+  undefined1 local_4f;
+  undefined1 local_4e;
+  undefined1 local_4c;
+  undefined1 local_4b;
+  undefined1 local_4a;
+  
+  iVar2 = FUN_08b33d98(param_2 + 0x54);
+  iVar3 = FUN_08b33da0(param_2 + 0x54);
+  if (iVar2 != iVar3) {
+    piVar4 = (int *)FUN_089f756c(&DAT_08c114a0,
+                                 (&DAT_08c129a6)[*(int *)(&DAT_08da4048 + param_3 * 0xc)]);
+    iVar2 = *piVar4;
+    *DAT_08c12980 = 0x1e000001;
+    DAT_08c12980 = DAT_08c12980 + 1;
+    FUN_08a89508(iVar2);
+    iVar2 = *(int *)(iVar2 + 0x10);
+    if (iVar2 == 0) {
+      fVar11 = 0.0;
+      fVar12 = 8.0;
+    }
+    else {
+      fVar11 = (float)(1 << (*(byte *)(iVar2 + 4) & 0x1f));
+      fVar12 = (float)(1 << (*(byte *)(iVar2 + 5) & 0x1f));
+    }
+    *DAT_08c12980 = (uint)(32768.0 / fVar11) >> 8 | 0x48000000;
+    DAT_08c12980 = DAT_08c12980 + 1;
+    *DAT_08c12980 = (uint)(32768.0 / fVar12) >> 8 | 0x49000000;
+    DAT_08c12980 = DAT_08c12980 + 1;
+    bVar1 = *param_2;
+    *param_2 = 0;
+    uVar6 = (uint)*param_2;
+    uVar5 = (uint)*(ushort *)(param_2 + uVar6 * 2 + 2);
+    uVar9 = 0;
+    if (uVar5 != 0) {
+      do {
+        uVar7 = (uint)param_2[uVar6 + 0x2a];
+        uVar6 = (uint)param_2[uVar6 + 0x3e];
+        if ((((param_3 == 1) || (param_3 == 3)) && (uVar6 == uVar7)) && (uVar7 < 5)) {
+          if (uVar7 == 1) {
+            uVar7 = 0xe;
+            uVar6 = 0xf;
+          }
+          else if (uVar7 == 2) {
+            uVar7 = 0x12;
+            uVar6 = 0x13;
+          }
+          else if (uVar7 == 3) {
+            uVar7 = 0xc;
+            uVar6 = 0xd;
+          }
+          else if (uVar7 == 4) {
+            uVar7 = 0x10;
+            uVar6 = 0x11;
+          }
+          else {
+            uVar7 = 10;
+            uVar6 = 0xb;
+          }
+        }
+        uVar8 = DAT_08c1298c + uVar5 * -0x10 & 0xfffffffc;
+        DAT_08c1298c = uVar8;
+        FUN_08b11e68(uVar8,*(int *)(param_2 + 0x54) + uVar9 * 0x10);
+        iVar2 = uVar7 * 4;
+        local_50 = *(undefined1 *)(iVar2 + 0x8b661c8);
+        local_4f = *(undefined1 *)(iVar2 + 0x8b661c9);
+        local_4e = *(undefined1 *)(iVar2 + 0x8b661ca);
+        iVar2 = uVar6 * 4;
+        uVar10 = (undefined1)(int)(param_1 * 255.0);
+        local_4c = *(undefined1 *)(iVar2 + 0x8b661c8);
+        local_4b = *(undefined1 *)(iVar2 + 0x8b661c9);
+        local_4a = *(undefined1 *)(iVar2 + 0x8b661ca);
+        if (param_4 != '\0') {
+          local_4e = 0;
+          local_4f = 0;
+          local_50 = 0;
+          local_4a = 0;
+          local_4b = 0;
+          local_4c = 0;
+        }
+        iVar2 = 0;
+        if ((int)uVar5 >> 2 != 0) {
+          do {
+            *(undefined1 *)(uVar8 + 4) = local_50;
+            *(undefined1 *)(uVar8 + 5) = local_4f;
+            *(undefined1 *)(uVar8 + 6) = local_4e;
+            *(undefined1 *)(uVar8 + 7) = uVar10;
+            *(undefined1 *)(uVar8 + 0x14) = local_4c;
+            *(undefined1 *)(uVar8 + 0x15) = local_4b;
+            *(undefined1 *)(uVar8 + 0x16) = local_4a;
+            *(undefined1 *)(uVar8 + 0x17) = uVar10;
+            *(undefined1 *)(uVar8 + 0x24) = local_50;
+            *(undefined1 *)(uVar8 + 0x25) = local_4f;
+            *(undefined1 *)(uVar8 + 0x26) = local_4e;
+            *(undefined1 *)(uVar8 + 0x27) = uVar10;
+            *(undefined1 *)(uVar8 + 0x34) = local_4c;
+            iVar2 = iVar2 + 1;
+            *(undefined1 *)(uVar8 + 0x35) = local_4b;
+            *(undefined1 *)(uVar8 + 0x36) = local_4a;
+            *(undefined1 *)(uVar8 + 0x37) = uVar10;
+            uVar8 = uVar8 + 0x40;
+          } while (iVar2 < (int)uVar5 >> 2);
+        }
+        FUN_089100d0(&DAT_08c12980,4,0x11e,uVar5);
+        *param_2 = *param_2 + 1;
+        uVar6 = (uint)*param_2;
+        uVar9 = uVar9 + uVar5;
+        uVar5 = (uint)*(ushort *)(param_2 + uVar6 * 2 + 2);
+        uVar9 = uVar9 & 0xffff;
+      } while (uVar5 != 0);
+    }
+    *param_2 = bVar1;
+  }
+  return;
+}
+
+ (GhidraScript)  
+INFO  DecompFont.java> =========== FUNC @ 0x8a877f8 =========== (GhidraScript)  
+INFO  DecompFont.java> 
+void FUN_08a877f8(undefined4 param_1,int param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  undefined4 uVar1;
+  undefined1 uVar2;
+  int in_t0;
+  undefined1 in_t1;
+  
+  param_2 = param_2 * 0xc;
+  *(undefined4 *)(&DAT_08da4048 + param_2) = param_4;
+  uVar1 = FUN_088bd654(&DAT_08bf6740,param_3,0);
+  *(undefined4 *)(&DAT_08da404c + param_2) = uVar1;
+  uVar2 = (undefined1)in_t0;
+  if (in_t0 < 1) {
+    uVar2 = (undefined1)*(undefined2 *)(*(int *)(&DAT_08da404c + param_2) + 2);
+  }
+  (&DAT_08da4050)[param_2] = uVar2;
+  (&DAT_08da4051)[param_2] = in_t1;
+  return;
+}
+
+ (GhidraScript)  
+INFO  REPORT: Save succeeded for processed file: /CTW_EBOOT.elf (HeadlessAnalyzer)  

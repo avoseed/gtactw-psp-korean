@@ -1,0 +1,7 @@
+set pagination off
+set tcp connect-timeout 10
+target remote localhost:24689
+info registers r15 r12
+x/4i $pc
+detach
+quit

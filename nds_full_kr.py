@@ -15,21 +15,53 @@ from PIL import Image, ImageFont, ImageDraw
 ROM='gtactw_jp.nds'
 FA_OFF=0x1efc00; BIAS=-0x7c
 
-# --- 폰트 교체 가능: KR_FONT=galmuri9|dalmoori|galmuri11 (기본 galmuri9) ---
-# galmuri9 = DS 시스템 폰트 계열(가독성 우수). 8px서 오른쪽-tick 모음(ㅏㅐㅑㅒ) tick이
-# 사라져 가=기가 되는 문제를, 그 모음에만 합성 tick을 추가해 해결(KR_TICK, 기본 on).
+# --- 폰트: KR_FONT=galmuri7(기본)|galmuri9|dalmoori ---
+# galmuri7 = DS계열 픽셀폰트의 8px(7px) 전용 설계 + BDF 비트맵을 픽셀-퍼펙트로 사용.
+#   TTF→8px 축소(galmuri9/dalmoori)의 대각선 흩어짐·형태붕괴 없음. 가/기·아/이 네이티브 구분
+#   (합성 tick 불필요). 이게 "8px 전용 한글" 요구의 정답.
 FONTS={
     'dalmoori': ('fonts/dalmoori/dalmoori.ttf', 8),
     'galmuri9': ('fonts/ext/Galmuri9.ttf', 9),
     'galmuri11': ('fonts/ext/Galmuri11.ttf', 11),
-    'galmuri11b': ('fonts/ext/Galmuri11-Bold.ttf', 11),
 }
-FONTKEY=os.environ.get('KR_FONT','galmuri9')
-FONT_TTF,FONT_SIZE=FONTS[FONTKEY]
-OUT=os.environ.get('KR_OUT', 'gtactw_jp_KR.nds' if FONTKEY=='galmuri9' else 'gtactw_jp_KR_%s.nds'%FONTKEY)
-TICK=os.environ.get('KR_TICK','1')=='1' and FONTKEY.startswith('galmuri')
+BDF_FONTS={'galmuri7':'fonts/ext/Galmuri7.bdf'}
+FONTKEY=os.environ.get('KR_FONT','galmuri7')
+OUT=os.environ.get('KR_OUT', 'gtactw_jp_KR.nds' if FONTKEY=='galmuri7' else 'gtactw_jp_KR_%s.nds'%FONTKEY)
 _THRESH=100
-_pilfont=ImageFont.truetype(FONT_TTF, FONT_SIZE)
+IS_BDF=FONTKEY in BDF_FONTS
+TICK=os.environ.get('KR_TICK','1')=='1' and (not IS_BDF) and FONTKEY.startswith('galmuri')
+if not IS_BDF:
+    FONT_TTF,FONT_SIZE=FONTS[FONTKEY]
+    _pilfont=ImageFont.truetype(FONT_TTF, FONT_SIZE)
+
+_BDF=None
+def _load_bdf(path):
+    g={}; enc=None; bbx=None; inbmp=False; bmp=[]
+    for line in open(path,encoding='latin1'):
+        line=line.rstrip('\n')
+        if line.startswith('STARTCHAR'): bmp=[]; enc=None; bbx=None
+        elif line.startswith('ENCODING'): enc=int(line.split()[1])
+        elif line.startswith('BBX'): bbx=list(map(int,line.split()[1:]))
+        elif line.startswith('BITMAP'): inbmp=True; bmp=[]
+        elif line.startswith('ENDCHAR'):
+            inbmp=False
+            if enc is not None and bbx: g[enc]=(bbx,bmp)
+        elif inbmp: bmp.append(line.strip())
+    return g
+if IS_BDF:
+    _BDF=_load_bdf(BDF_FONTS[FONTKEY])
+
+def _bdf_cols(ch, w=10):
+    o=ord(ch)
+    if o not in _BDF: return [0]*w
+    (bw,bh,bx,by),bmp=_BDF[o]
+    cols=[0]*w
+    for ry,row in enumerate(bmp):
+        if ry>=8: break
+        v=int(row,16); nbits=len(row)*4
+        for cx in range(min(bw,w)):
+            if (v>>(nbits-1-cx))&1: cols[cx]|=1<<ry
+    return cols
 
 # 오른쪽 tick 모음(중성 index): ㅏ0 ㅐ1 ㅑ2 ㅒ3 -> tick 개수
 _RIGHT_TICK={0:1,1:1,2:2,3:2}
@@ -50,7 +82,9 @@ def _add_right_tick(cols, nticks):
     return cols
 
 def glyph_cols(ch, w=10):
-    """8px 1bpp 컬럼 추출(글리프별 최적 세로창). galmuri+TICK시 ㅏ류 tick 합성."""
+    """8px 1bpp 컬럼 추출. BDF면 픽셀-퍼펙트 사용, 아니면 TTF 렌더(+옵션 tick)."""
+    if IS_BDF:
+        return _bdf_cols(ch, w)
     img=Image.new('L',(32,32),0); ImageDraw.Draw(img).text((2,1),ch,font=_pilfont,fill=255)
     bb=img.getbbox()
     if not bb: return [0]*w
@@ -149,7 +183,7 @@ def main():
         w,fl,off=rec(idx)
         cols=glyph_cols(ch,w)
         for x in range(w): raw[cmapbase+off+x]=cols[x]
-    print('painted %d glyphs [font=%s @%dpx tick=%s]'%(len(assign),FONTKEY,FONT_SIZE,TICK))
+    print('painted %d glyphs [font=%s %s tick=%s]'%(len(assign),FONTKEY,'BDF' if IS_BDF else ('@%dpx'%FONT_SIZE),TICK))
 
     def enc_string(text):
         """번역 문자열 전체를 코드열로(제어코드/이름/본문 모두 보존)."""

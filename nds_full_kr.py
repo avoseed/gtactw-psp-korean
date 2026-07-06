@@ -265,28 +265,26 @@ def main():
         if w==10: pool.append(idx)
     print('width10 pool:',len(pool),'need',len(syset))
     assert len(pool)>=len(syset),'not enough slots'
-    assign={ch:pool[k] for k,ch in enumerate(syset)}
-    # 타이틀 음절을 타이틀폰트 유효슬롯 코드로 스왑(title_valid_codes.json: w>=10 슬롯의 코드들)
+    # 타이틀 음절 = 타이틀폰트 유효슬롯(한자영역 300~603) 코드에 직접 선두배정.
+    # 인접배정 허용(300·301·302 연속페인트 실기실증, 글리프폭<=13 조건 — title_kr_patch가 보장).
+    # 유효코드 중 메인폭10(pool)이 우선, 부족분은 메인폭9 슬롯(dalmoori 8px 글리프 수용, 자간 1px 감소뿐).
     if os.path.exists('title_valid_codes.json') and os.path.exists('title_syllables.txt'):
         valid=set(json.load(open('title_valid_codes.json')))
-        tchars=[c for c in dict.fromkeys(open('title_syllables.txt',encoding='utf-8').read()) if not c.isspace() and c in assign]
-        # 타이틀 음절엔 '서로 비인접(간격>=2)' 유효슬롯 배정(2차렌더 그림자=이웃슬롯 → 격리 필수)
-        donors=[c for c in syset if (0x4000|assign[c]) in valid and c not in set(tchars)]
-        chosen=set(); di=0; swapped=0
-        def ok(code):
-            s=code-0x4023
-            return all(abs(s-(c-0x4023))>=2 for c in chosen)
-        for tc in tchars:
-            cur=0x4000|assign[tc]
-            if cur in valid and ok(cur): chosen.add(cur); continue
-            while di<len(donors):
-                dc=0x4000|assign[donors[di]]
-                if dc in valid and ok(dc): break
-                di+=1
-            if di>=len(donors): break
-            assign[tc],assign[donors[di]]=assign[donors[di]],assign[tc]
-            chosen.add(dc); di+=1; swapped+=1
-        if swapped: print('타이틀 음절 비인접 유효슬롯 스왑: %d개'%swapped)
+        tchars=[c for c in dict.fromkeys(open('title_syllables.txt',encoding='utf-8').read()) if not c.isspace() and c in seen]
+        vp=[idx for idx in pool if (0x4000|idx) in valid]
+        extra=[c&0x3fff for c in sorted(valid) if (c&0x3fff) not in set(pool)]
+        vall=vp+extra
+        assert len(tchars)<=len(vall),'title syllables %d > valid slots %d'%(len(tchars),len(vall))
+        assign={}
+        for k,ch in enumerate(tchars): assign[ch]=vall[k]
+        used=set(vall[:len(tchars)])
+        remaining=[idx for idx in pool if idx not in used]
+        rest=[ch for ch in syset if ch not in assign]
+        assert len(rest)<=len(remaining),'rest overflow'
+        for k,ch in enumerate(rest): assign[ch]=remaining[k]
+        print('타이틀 음절 직접배정: %d개(유효 %d: pool%d+w9 %d)'%(len(tchars),len(vall),len(vp),len(extra)))
+    else:
+        assign={ch:pool[k] for k,ch in enumerate(syset)}
     # 타이틀폰트 미러링용 배정표 내보내기(ch -> 코드 0x4000|idx)
     json.dump({ch:(0x4000|idx) for ch,idx in assign.items()},
               open('kr_assign.json','w',encoding='utf-8'),ensure_ascii=False)

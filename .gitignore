@@ -89,3 +89,9 @@ translations.json.bak_*
 
 # --- Scratch review workspace ---
 scratchpad_review/
+
+# --- Title-font build artifacts / probe backups (2026-07) ---
+kr_assign.json
+*.bak_before[0-9]*
+*.jp2bak
+*.disabled

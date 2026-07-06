@@ -197,6 +197,17 @@ def main():
         tr_nds=json.load(open('translations_nds.json',encoding='utf-8'))
         print('NDS 간결 오버라이드: %d컨테이너'%len(tr_nds))
     cmap=json.load(open('nds_container_map.json'))
+    # 완전일치 검증 안 된(불확실) nds_si는 원문유지 → 오라우팅 크래시 방지. (일본어 디코더 정렬)
+    keep_orig={}
+    if os.path.exists('nds_keep_original.json'):
+        keep_orig={k:set(v) for k,v in json.load(open('nds_keep_original.json')).items()}
+        print('원문유지(불확실 매핑): %d컨테이너 %d문자열'%(len(keep_orig),sum(len(v) for v in keep_orig.values())))
+
+    # 서수 직접 오버라이드: strmap 우회. {"162":{"5":"음악",...}} — 런타임 고정서수 라벨용(실기확정).
+    slot_override={}
+    if os.path.exists('nds_slot_override.json'):
+        slot_override=json.load(open('nds_slot_override.json',encoding='utf-8'))
+        print('서수 직접오버라이드: %d컨테이너 %d슬롯'%(len(slot_override),sum(len(v) for v in slot_override.values())))
     # capacity = 파일순서상 다음 DS_GXT 컨테이너까지(전체 196개 기준!).
     # 매핑된 175개만 쓰면 사이에 낀 미매핑 컨테이너를 덮어써 손상됨(부팅 hang 원인).
     allc=[]; pos=0
@@ -215,6 +226,9 @@ def main():
 
     # NDS 문자열 인덱스 si -> 번역 문자열(strmap: nds_si -> json_si)
     def tstr(ji,info,si):
+        if ji in slot_override and str(si) in slot_override[ji]:  # 서수 직접오버라이드(최우선)
+            return slot_override[ji][str(si)]
+        if ji in keep_orig and si in keep_orig[ji]: return ''  # 불확실 매핑=원문유지(안전)
         sm=info.get('strmap')
         jsi=sm.get(str(si),si) if sm else si
         if ji=='149' and not (KR149LO<=int(jsi)<KR149HI): return ''  # 149 이분탐색 범위밖=원문유지
@@ -233,6 +247,13 @@ def main():
                 o=ord(val)
                 if val=='\n' or (0x20<=o<0x7f): continue
                 if val not in seen: seen.add(val); syset.append(val)
+    # 타이틀폰트(604슬롯 한계) 우선 음절: 코드가 0x4023+604 안에 오도록 pool 앞쪽 배정
+    if os.path.exists('title_syllables.txt'):
+        pri=[ch for ch in open('title_syllables.txt',encoding='utf-8').read() if not ch.isspace()]
+        pri_in=[ch for ch in dict.fromkeys(pri) if ch in seen]
+        rest=[ch for ch in syset if ch not in set(pri_in)]
+        syset=pri_in+rest
+        print('타이틀 우선 음절 %d개 선두 배정'%len(pri_in))
     print('global syllables:',len(syset))
 
     # --- 배정 풀: width10 rec-index >=0x80, 제어/마커 제외 ---
@@ -245,6 +266,30 @@ def main():
     print('width10 pool:',len(pool),'need',len(syset))
     assert len(pool)>=len(syset),'not enough slots'
     assign={ch:pool[k] for k,ch in enumerate(syset)}
+    # 타이틀 음절을 타이틀폰트 유효슬롯 코드로 스왑(title_valid_codes.json: w>=10 슬롯의 코드들)
+    if os.path.exists('title_valid_codes.json') and os.path.exists('title_syllables.txt'):
+        valid=set(json.load(open('title_valid_codes.json')))
+        tchars=[c for c in dict.fromkeys(open('title_syllables.txt',encoding='utf-8').read()) if not c.isspace() and c in assign]
+        # 타이틀 음절엔 '서로 비인접(간격>=2)' 유효슬롯 배정(2차렌더 그림자=이웃슬롯 → 격리 필수)
+        donors=[c for c in syset if (0x4000|assign[c]) in valid and c not in set(tchars)]
+        chosen=set(); di=0; swapped=0
+        def ok(code):
+            s=code-0x4023
+            return all(abs(s-(c-0x4023))>=2 for c in chosen)
+        for tc in tchars:
+            cur=0x4000|assign[tc]
+            if cur in valid and ok(cur): chosen.add(cur); continue
+            while di<len(donors):
+                dc=0x4000|assign[donors[di]]
+                if dc in valid and ok(dc): break
+                di+=1
+            if di>=len(donors): break
+            assign[tc],assign[donors[di]]=assign[donors[di]],assign[tc]
+            chosen.add(dc); di+=1; swapped+=1
+        if swapped: print('타이틀 음절 비인접 유효슬롯 스왑: %d개'%swapped)
+    # 타이틀폰트 미러링용 배정표 내보내기(ch -> 코드 0x4000|idx)
+    json.dump({ch:(0x4000|idx) for ch,idx in assign.items()},
+              open('kr_assign.json','w',encoding='utf-8'),ensure_ascii=False)
 
     if KR_16:
         # --- 16px 레이아웃: 모든 사용글자(한글+ASCII)를 20/18B 슬롯에 top+bottom으로 재배치 ---

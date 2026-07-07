@@ -312,12 +312,6 @@ def main():
         extra=[c&0x3fff for c in sorted(valid) if (c&0x3fff) not in set(pool)]
         vall=vp+extra
         assert len(tchars)<=len(vall),'title syllables %d > valid slots %d'%(len(tchars),len(vall))
-        # ★핀포인트 스왑(2026-07-08): 구 s320(계 자리)은 라벨 렌더가 깨지는 문제슬롯(메인폰트 폴백/
-        # 렌더 이상 — w16우선 재배정은 다른 글자를 오염슬롯에 옮겨 회귀, 원복). 검증된 클린영역
-        # (통 s578 근처)의 희귀글자 '희'와 계를 맞교환해 계만 구제.
-        if '계' in tchars and '희' in tchars:
-            i1,i2=tchars.index('계'),tchars.index('희')
-            tchars[i1],tchars[i2]=tchars[i2],tchars[i1]
         assign={}
         for k,ch in enumerate(tchars): assign[ch]=vall[k]
         used=set(vall[:len(tchars)])
@@ -325,7 +319,28 @@ def main():
         rest=[ch for ch in syset if ch not in assign]
         assert len(rest)<=len(remaining),'rest overflow'
         for k,ch in enumerate(rest): assign[ch]=remaining[k]
-        print('타이틀 음절 직접배정: %d개(유효 %d: pool%d+w9 %d)'%(len(tchars),len(vall),len(vp),len(extra)))
+        # ★그림자 제거(2026-07-08 사용자 '이/연락처 노이즈'): 타이틀 2차렌더는 이전 슬롯 데이터를
+        # 그림자로 그림. title_kr_patch는 이전 슬롯이 '미배정'이면 클리어(그림자0)하나, 배정글자면
+        # 생략→그 글자 조각이 새어나옴. → 노이즈 지적 글자(라벨 실표시)의 이전 title슬롯을 비운다:
+        # 이전 글자를 여분 유효슬롯으로 이주 → 이전슬롯 미배정 → title_kr_patch가 클리어 → 그림자 없음.
+        PROBLEM=set('이메일연락처멀티플레어옵션통계브핑라디오지도')  # 카러셀 라벨 실표시 음절
+        # 사용자 지적 우선순위(여분 슬롯이 유한하므로 핵심 글자부터 그림자방지)
+        PRIO=[c for c in '이락처연멀티플레어메일옵션브리핑라디오지도통계' if c in assign]
+        PRIO+=[c for c in PROBLEM if c in assign and c not in PRIO]
+        assigned=set(assign.values())
+        valididx=set(c&0x3fff for c in valid)
+        empty=[i for i in sorted(valididx) if i not in assigned]
+        idx2ch={v:k for k,v in assign.items()}
+        moved=[]
+        for ch in PRIO:
+            pidx=assign[ch]-1  # 이전 title슬롯 idx (code 0x4000|idx, slot연속)
+            if pidx in assigned and pidx in valididx:
+                pch=idx2ch.get(pidx)
+                if pch and pch not in PROBLEM and empty:
+                    ni=empty.pop()
+                    assign[pch]=ni; assigned.discard(pidx); assigned.add(ni)
+                    idx2ch.pop(pidx,None); idx2ch[ni]=pch; moved.append(ch)
+        print('타이틀 음절 직접배정: %d개(유효 %d), 그림자방지 이주 %d: %s'%(len(tchars),len(vall),len(moved),''.join(moved)))
     else:
         assign={ch:pool[k] for k,ch in enumerate(syset)}
     # 타이틀폰트 미러링용 배정표 내보내기(ch -> 코드 0x4000|idx)

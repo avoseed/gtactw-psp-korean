@@ -312,6 +312,12 @@ def main():
         extra=[c&0x3fff for c in sorted(valid) if (c&0x3fff) not in set(pool)]
         vall=vp+extra
         assert len(tchars)<=len(vall),'title syllables %d > valid slots %d'%(len(tchars),len(vall))
+        # ★핀포인트 스왑(2026-07-08): 구 s320(계 자리)은 라벨 렌더가 깨지는 문제슬롯(메인폰트 폴백/
+        # 렌더 이상 — w16우선 재배정은 다른 글자를 오염슬롯에 옮겨 회귀, 원복). 검증된 클린영역
+        # (통 s578 근처)의 희귀글자 '희'와 계를 맞교환해 계만 구제.
+        if '계' in tchars and '희' in tchars:
+            i1,i2=tchars.index('계'),tchars.index('희')
+            tchars[i1],tchars[i2]=tchars[i2],tchars[i1]
         assign={}
         for k,ch in enumerate(tchars): assign[ch]=vall[k]
         used=set(vall[:len(tchars)])
@@ -347,11 +353,23 @@ def main():
         print('painted %d x16px glyphs (Galmuri11, area 0x%x stride %d, row=%d)'%(len(used),area,STRIDE,G16_ROW))
     else:
         # --- 글리프 페인트(8px 선택 폰트) ---
+        # ★경계 번짐 대책(2026-07-07 사용자 'PDA라벨 작대기/점'): 일부 레이어 렌더러가 글리프 폭
+        # 바로 다음 바이트(off+w = 메모리상 이웃 글리프 데이터)를 1컬럼 더 그림 → 이웃 잉크가
+        # 글자 우측에 점/작대기로 표출. 대책: ①한글 잉크를 우측 1px 시프트(col0 공백; dalmoori
+        # 8px 잉크는 col0~7이라 w9/10에 무손실 수용) → 페인트끼리 인접시 번짐원 소멸.
+        # ②off+w 바이트가 '페인트 안 된' 원본 글리프 데이터면 그 1바이트 제로화(원본 한자
+        # 1컬럼 소실 — keep-original 극소수 일본어 문자열에만 영향, 노이즈 제거가 우선).
+        painted_offs=set()
+        for ch,idx in assign.items():
+            painted_offs.add(rec(idx)[2])
         for ch,idx in assign.items():
             w,fl,off=rec(idx)
             cols=glyph_cols(ch,w)
+            if not cols[w-1]: cols=[0]+cols[:w-1]   # ①우측 1px 시프트(col0 비움; 마지막열 잉크시 보존)
             for x in range(w): raw[cmapbase+off+x]=cols[x]
-        print('painted %d glyphs [font=%s %s tick=%s]'%(len(assign),FONTKEY,'BDF' if IS_BDF else ('@%dpx'%FONT_SIZE),TICK))
+            if (off+w) not in painted_offs:         # ②원본 이웃의 첫 바이트 제로화
+                raw[cmapbase+off+w]=0
+        print('painted %d glyphs [font=%s %s tick=%s, edge-guard]'%(len(assign),FONTKEY,'BDF' if IS_BDF else ('@%dpx'%FONT_SIZE),TICK))
         # ASCII/문장부호도 선택폰트로 재렌더. 원본 부호(?등)는 하단점이 2차렌더영역에 있어
         # 점제거 패치에 잘림 → 선택폰트(상단8px내 완결)로 바꿔 해결 + 일관성.
         if os.environ.get('KR_ASCII','1')=='1':
@@ -362,10 +380,14 @@ def main():
                     for typ,val in tokenize(tstr(ji,info,si)):
                         if typ=='ch' and 0x21<=ord(val)<0x7f and val!=' ': au.add(val)
             na=0
+            # 구두점 수제보정: dalmoori 자동변환이 약한 글리프(2026-07-07 사용자 '! 안보임').
+            # '!'=w2: 자동변환 [0,95](1px 세로줄, 실기 비가시) → [95,95] 2px 세로줄+점.
+            PUNCT_FIX={'!':[0x5f,0x5f]}
             for ch in au:
                 code=ord(ch); w,fl,off=rec(code)
                 if w<=0 or off<=0: continue
-                cs=glyph_cols(ch,w)
+                cs=PUNCT_FIX.get(ch) or glyph_cols(ch,w)
+                cs=(list(cs)+[0]*w)[:w]
                 for x in range(w): raw[cmapbase+off+x]=cs[x]
                 na+=1
             print('painted %d ASCII/punct glyphs'%na)

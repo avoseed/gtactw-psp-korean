@@ -21,14 +21,15 @@ def load_bdf(path):
             bitmap.append(int(p[0],16))
     return glyphs,H
 
-def render_cell_pix(fontpath,ch,target=15,cellh=16,ss=4):
-    """달무리식 픽셀화: ss배 슈퍼샘플 렌더 → 타겟픽셀 '중앙점' 샘플(뭉개짐 없는 이진화)."""
+def render_cell_pix(fontpath,ch,target=15,cellh=16,ss=4,thr=0.33):
+    """SCDream 정밀 픽셀화: ss배 슈퍼샘플 후 타겟픽셀별 'ss×ss 영역 커버리지'가
+       thr 이상이면 on. 중앙점 샘플은 획이 픽셀중앙을 안 지나면 끊겨(세/이/브 등
+       원본 미반영) → 영역평균으로 원본 폰트에 충실. (2026-07-07 사용자지적 개선)"""
     from PIL import Image, ImageFont, ImageDraw
     big=target*ss
     font=ImageFont.truetype(fontpath,big)
     img=Image.new('L',(big*2,big*2),0); d=ImageDraw.Draw(img)
     d.text((ss*2,ss*2),ch,font=font,fill=255)
-    # 잉크 bbox(슈퍼샘플 좌표)
     px=img.load(); W2,H2=img.size
     xs=[x for x in range(W2) for y in range(H2) if px[x,y]>127]
     ys=[y for x in range(W2) for y in range(H2) if px[x,y]>127]
@@ -39,10 +40,13 @@ def render_cell_pix(fontpath,ch,target=15,cellh=16,ss=4):
     cols=[0]*min(bw,16)
     for gx in range(len(cols)):
         for gy in range(min(bh,cellh)):
-            # 타겟픽셀 (gx,gy)의 중앙점(2x2 평균)
-            cx=x0+gx*ss+ss//2; cy=y0+gy*ss+ss//2
-            s=(px[cx,cy]+px[cx-1,cy]+px[cx,cy-1]+px[cx-1,cy-1])//4
-            if s>127:
+            tot=0
+            for dx in range(ss):
+                for dy in range(ss):
+                    xx=x0+gx*ss+dx; yy2=y0+gy*ss+dy
+                    if 0<=xx<W2 and 0<=yy2<H2: tot+=px[xx,yy2]
+            cov=tot/(ss*ss*255)
+            if cov>=thr:
                 yy=oy+gy
                 if 0<=yy<cellh: cols[gx]|=(1<<yy)
     return cols

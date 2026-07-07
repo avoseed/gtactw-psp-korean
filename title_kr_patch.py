@@ -10,9 +10,9 @@
 """
 import struct, sys, json, io
 sys.stdout=io.TextIOWrapper(sys.stdout.buffer,encoding='utf-8')
-from title_font_kr import render_cell_pix
+from title_font_kr import render_cell_pixfont
 import os as _os
-FONTPATH=_os.environ.get('KR_TITLE_FONT','fonts/ext/scdream/SCDream6.otf'); FONTPX=15  # 중앙샘플·baseline정렬. SCDream6(두께6, 사용자요청 2026-07-07)
+FONTPATH=_os.environ.get('KR_TITLE_FONT','fonts/ext/neodgm.ttf'); FONTPX=int(_os.environ.get('KR_TITLE_PX','16'))  # 픽셀폰트 native 1:1(삐침없음)·baseline정렬. neodgm 16px(사용자선택 2026-07-07)
 
 TCB=0x7a3200; N=604; C0=0x4023; XSHIFT=3
 GLYPH_LO=TCB+N*4; GLYPH_HI=0x7a7f60  # rec테이블(604엔트리) 바로 뒤부터 글리프영역
@@ -40,12 +40,14 @@ def main():
         w,fl,off=struct.unpack_from('<BBH',raw,TCB+slot*4)
         S=w-1; b=TCB+off-XSHIFT
         if not(2<=w<=40) or b<GLYPH_LO or b+2*S>GLYPH_HI: print('%s 무효슬롯%d'%(ch,slot)); continue
-        cols=render_cell_pix(FONTPATH,ch,FONTPX)
+        cols=render_cell_pixfont(FONTPATH,ch,FONTPX)
         if cols is None: continue
-        if len(cols)>MAXW:
+        if len(cols)>S:   # 슬롯별 저장폭 S=w-1 초과 → px 낮춰 재렌더(neodgm 대부분 16px, 소수만 축소)
             shrunk+=1
-            cols=render_cell_pix(FONTPATH,ch,MAXW) or cols
-            if len(cols)>MAXW: cols=cols[:MAXW]
+            for lp in (FONTPX-1,FONTPX-2,FONTPX-3):
+                c2=render_cell_pixfont(FONTPATH,ch,lp)
+                if c2 and len(c2)<=S: cols=c2; break
+            else: cols=cols[:S]
         if (slot-1) not in slots: clear(slot-1)  # 그림자소스(이전슬롯) 억제 — 비대상 이웃만
         for x in range(2*S): raw[b+x]=0          # 자기 저장창 정리
         for x in range(min(S,len(cols))):

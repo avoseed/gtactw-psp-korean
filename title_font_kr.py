@@ -55,6 +55,31 @@ def render_cell_pix(fontpath,ch,target=15,cellh=16,ss=4):
                 if s>127: cols[gx]|=(1<<gy)
     return cols
 
+def render_cell_pixfont(fontpath,ch,px=16,cellh=16,thr=110):
+    """픽셀(비트맵) 폰트 전용: native px 1:1 렌더 → 정수 그리드 이진화(삐침 없음).
+       세로정렬=baseline 고정(render_cell_pix와 동일 규약, ss 슈퍼샘플 없음).
+       neodgm/Galmuri처럼 그리드 설계 폰트에 사용."""
+    from PIL import Image, ImageFont, ImageDraw
+    font=ImageFont.truetype(fontpath,px)
+    asc,desc=font.getmetrics()
+    pad=4
+    img=Image.new('L',(px*2+pad*2,px*3+pad*2),0); d=ImageDraw.Draw(img)
+    baseY=pad+asc
+    try: d.text((pad,baseY),ch,font=font,fill=255,anchor='ls')
+    except TypeError: d.text((pad,baseY-asc),ch,font=font,fill=255)
+    pxl=img.load(); W,H=img.size
+    xs=[x for x in range(W) for y in range(H) if pxl[x,y]>thr]
+    if not xs: return None
+    x0=min(xs); mx=max(xs); bw=mx-x0+1
+    BASE_ROW=cellh-2
+    cols=[0]*min(bw,16)
+    for gx in range(len(cols)):
+        for gy in range(cellh):
+            cx=x0+gx; cy=baseY-(BASE_ROW-gy)
+            if 0<=cx<W and 0<=cy<H and pxl[cx,cy]>thr:
+                cols[gx]|=(1<<gy)
+    return cols
+
 def render_cell_ttf(font,ch,cellh=16,thr=110):
     """PIL TTF 렌더 → 컬럼비트(16px). 픽셀폰트=정수px 퍼펙트, 벡터폰트=임계값 이진화."""
     from PIL import Image, ImageDraw

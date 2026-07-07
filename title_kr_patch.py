@@ -11,7 +11,8 @@
 import struct, sys, json, io
 sys.stdout=io.TextIOWrapper(sys.stdout.buffer,encoding='utf-8')
 from title_font_kr import render_cell_pix
-FONTPATH='fonts/ext/scdream/SCDream7.otf'; FONTPX=15  # 달무리식 픽셀화(중앙샘플)
+import os as _os
+FONTPATH=_os.environ.get('KR_TITLE_FONT','fonts/ext/scdream/SCDream5.otf'); FONTPX=15  # 중앙샘플·baseline정렬. SCDream5(획분별, 사용자선택)
 
 TCB=0x7a3200; N=604; C0=0x4023; XSHIFT=3
 GLYPH_LO=TCB+N*4; GLYPH_HI=0x7a7f60  # rec테이블(604엔트리) 바로 뒤부터 글리프영역

@@ -22,32 +22,37 @@ def load_bdf(path):
     return glyphs,H
 
 def render_cell_pix(fontpath,ch,target=15,cellh=16,ss=4):
-    """달무리식 픽셀화: ss배 슈퍼샘플 렌더 → 타겟픽셀 '중앙점' 샘플(뭉개짐 없는 이진화).
-       ※커버리지(영역평균 33%) 방식은 SCDream7(엑스트라볼드)의 획을 2~3px로 부풀려
-       ㅜ가로획 3줄·ㅇ/ㅣ 뭉개짐('주' 정렬밀림, '의' 찌그러짐 — 2026-07-07 사용자확인)
-       → 실기검증 '주의 완벽'이었던 중앙점 방식으로 회귀. 타이틀=중앙점 확정."""
+    """SCDream 픽셀화: ss배 슈퍼샘플 렌더 → 타겟픽셀 '중앙점' 샘플.
+       ★세로정렬=폰트 baseline 고정(2026-07-07 사용자지적: 글자별 높이불균일 교정).
+         이전엔 잉크 bbox 중앙정렬(oy)이라 받침유무로 글자마다 세로위치 들쭉.
+         이제 baseline row 고정 → 모든 글자 윗선/아랫선 일관.
+       가로만 잉크 bbox로 폭 결정. 중앙점 샘플(커버리지는 볼드 획뭉침으로 반증)."""
     from PIL import Image, ImageFont, ImageDraw
     big=target*ss
     font=ImageFont.truetype(fontpath,big)
-    img=Image.new('L',(big*2,big*2),0); d=ImageDraw.Draw(img)
-    d.text((ss*2,ss*2),ch,font=font,fill=255)
-    # 잉크 bbox(슈퍼샘플 좌표)
+    asc,desc=font.getmetrics()          # baseline 기준 정렬용
+    pad=ss*4
+    img=Image.new('L',(big*2,big*3),0); d=ImageDraw.Draw(img)
+    # anchor 'ls'=left-baseline: 원점 y가 곧 baseline → 전 글자 baseline 통일
+    baseY=pad+asc
+    try: d.text((pad,baseY),ch,font=font,fill=255,anchor='ls')
+    except TypeError: d.text((pad,baseY-asc),ch,font=font,fill=255)  # anchor 미지원 폴백
     px=img.load(); W2,H2=img.size
     xs=[x for x in range(W2) for y in range(H2) if px[x,y]>127]
-    ys=[y for x in range(W2) for y in range(H2) if px[x,y]>127]
     if not xs: return None
-    x0,y0=min(xs),min(ys)
-    bw=(max(xs)-x0)//ss+1; bh=(max(ys)-y0)//ss+1
-    oy=max(0,(cellh-bh)//2)
+    x0=min(xs); mx=max(xs)
+    bw=(mx-x0)//ss+1
+    # 셀 baseline row 고정: 한글은 하단 여백 소량. baseline을 row(cellh-2)에 매핑.
+    BASE_ROW=cellh-2
     cols=[0]*min(bw,16)
     for gx in range(len(cols)):
-        for gy in range(min(bh,cellh)):
-            # 타겟픽셀 (gx,gy)의 중앙점(2x2 평균)
-            cx=x0+gx*ss+ss//2; cy=y0+gy*ss+ss//2
-            s=(px[cx,cy]+px[cx-1,cy]+px[cx,cy-1]+px[cx-1,cy-1])//4
-            if s>127:
-                yy=oy+gy
-                if 0<=yy<cellh: cols[gx]|=(1<<yy)
+        for gy in range(cellh):
+            cx=x0+gx*ss+ss//2
+            # gy=BASE_ROW 픽셀 중앙이 baseY에 오도록: cy = baseY - (BASE_ROW-gy)*ss + ss//2
+            cy=baseY-(BASE_ROW-gy)*ss+ss//2
+            if 0<=cx<W2 and 0<=cy<H2:
+                s=(px[cx,cy]+px[cx-1,cy]+px[cx,cy-1]+px[cx-1,cy-1])//4
+                if s>127: cols[gx]|=(1<<gy)
     return cols
 
 def render_cell_ttf(font,ch,cellh=16,thr=110):

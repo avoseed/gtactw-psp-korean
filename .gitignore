@@ -95,3 +95,4 @@ kr_assign.json
 *.bak_before[0-9]*
 *.jp2bak
 *.disabled
+c149_retrans_worksheet.json

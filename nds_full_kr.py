@@ -196,6 +196,20 @@ def font_base(raw):
 
 TOK=re.compile(r'<([0-9a-fA-F]{2,4})>')
 
+# ===== PSP 버튼토큰 -> NDS 아이콘 글리프코드(2026-07-07 규명) =====
+# NDS 버튼아이콘=메인폰트 글리프 0xa8~0xc3(fl=0x03, 2bpp 컬러 planar). PSP ffXX 토큰을
+# 그대로 방출하면 글리프범위 밖이라 빈칸 → 여기서 변환. 근거: nds2psp 디코더 확정
+# (ff10→a8..ff15→ad,ff18→b0,ff1c→b4,ff28→bf) + 원본 위치대조 확정(ff17→af,ff1a→b2,
+# ff1b→b3,ff20→b8,ff23→ba,ff27→be,ff31→bd(십자키),ff2d→ac) + 사이끼움(ff14,16,19,1d~1f,21).
+# ff2e/2f/30(PSP L/R계열)=NDS 아이콘 없음 → L(ac)/R(ad) 수렴. ff21/22(도움말 [i]/[?])→b9 수렴.
+# ff32/33(™/PSP로고)=NDS 무관 → 드롭. ff0f=색상 → 네이티브 ff0c로.
+BTN_NDS={0xff10:0xa8,0xff11:0xa9,0xff12:0xaa,0xff13:0xab,0xff14:0xac,0xff15:0xad,
+ 0xff16:0xae,0xff17:0xaf,0xff18:0xb0,0xff19:0xb1,0xff1a:0xb2,0xff1b:0xb3,0xff1c:0xb4,
+ 0xff1d:0xb5,0xff1e:0xb6,0xff1f:0xb7,0xff20:0xb8,0xff21:0xb9,0xff22:0xb9,0xff23:0xba,
+ 0xff27:0xbe,0xff28:0xbf,0xff2d:0xac,0xff2e:0xad,0xff2f:0xac,0xff30:0xad,0xff31:0xbd,
+ 0xff0f:0xff0c}
+BTN_DROP={0xff32,0xff33}   # PSP 전용 기호(™·PSP로고) — NDS엔 없음
+
 def tokenize(v):
     """번역 문자열 -> 토큰열. ('ctrl',code) | ('ch',char). 제어코드 보존."""
     out=[]; i=0
@@ -360,7 +374,9 @@ def main():
         """번역 문자열 전체를 코드열로(제어코드/이름/본문 모두 보존)."""
         out=[]
         for typ,val in tokenize(text):
-            if typ=='ctrl': out.append(val)
+            if typ=='ctrl':
+                if val in BTN_DROP: continue
+                out.append(BTN_NDS.get(val,val))
             else:
                 o=ord(val)
                 if val=='\n': out.append(0x0a)
@@ -382,6 +398,7 @@ def main():
             orig.append(list(struct.unpack_from('<%dH'%ln0,raw,p0))); p0+=2*ln0
         def build_str(si):
             t=tstr(ji,info,si)
+            if t.strip()=='<ffa0>': t=''  # PSP 미번역 마커 단독 → 원문유지(그대로 방출시 NDS 빈문자열 버그)
             if t=='':  # 빈 번역='원문 유지' 의도(크레딧 제작진 실명, 스페이서 등) → 원본 전체 보존.
                 return list(orig[si])
             return enc_string(t)

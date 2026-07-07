@@ -370,13 +370,23 @@ def main():
                 na+=1
             print('painted %d ASCII/punct glyphs'%na)
 
-    def enc_string(text):
-        """번역 문자열 전체를 코드열로(제어코드/이름/본문 모두 보존)."""
-        out=[]
+    def enc_string(text, orig_icons=None):
+        """번역 문자열 전체를 코드열로(제어코드/이름/본문 모두 보존).
+           ★버튼토큰(PSP ffXX)은 원본 NDS 아이콘 시퀀스(orig_icons)를 위치대로 우선 사용
+           (2026-07-07: PSP↔NDS 아이콘코드 체계 상이 — ff31→NDS ff16(swim), ff28→ff21(도움말) 등
+           36자막 불일치. 원본 아이콘이 게임이 기대하는 정답). orig_icons 없거나 소진시 BTN_NDS 폴백."""
+        out=[]; bi=0
         for typ,val in tokenize(text):
             if typ=='ctrl':
                 if val in BTN_DROP: continue
-                out.append(BTN_NDS.get(val,val))
+                if val in BTN_NDS:  # 버튼토큰
+                    if orig_icons is not None and bi<len(orig_icons):
+                        out.append(orig_icons[bi])
+                    else:
+                        out.append(BTN_NDS[val])
+                    bi+=1
+                else:
+                    out.append(val)
             else:
                 o=ord(val)
                 if val=='\n': out.append(0x0a)
@@ -401,7 +411,8 @@ def main():
             if t.strip()=='<ffa0>': t=''  # PSP 미번역 마커 단독 → 원문유지(그대로 방출시 NDS 빈문자열 버그)
             if t=='':  # 빈 번역='원문 유지' 의도(크레딧 제작진 실명, 스페이서 등) → 원본 전체 보존.
                 return list(orig[si])
-            return enc_string(t)
+            oic=[c for c in orig[si] if 0xa8<=c<=0xc3]  # 원본 NDS 아이콘 시퀀스(위치대로 재사용)
+            return enc_string(t, oic)
         strs=[build_str(si) for si in range(nstr)]
         def total():
             return 8+sum(2+2*len(s) for s in strs)

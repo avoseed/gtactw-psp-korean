@@ -323,9 +323,9 @@ def main():
         # 그림자로 그림. title_kr_patch는 이전 슬롯이 '미배정'이면 클리어(그림자0)하나, 배정글자면
         # 생략→그 글자 조각이 새어나옴. → 노이즈 지적 글자(라벨 실표시)의 이전 title슬롯을 비운다:
         # 이전 글자를 여분 유효슬롯으로 이주 → 이전슬롯 미배정 → title_kr_patch가 클리어 → 그림자 없음.
-        PROBLEM=set('이메일연락처멀티플레어옵션통계브핑라디오지도')  # 카러셀 라벨 실표시 음절
+        PROBLEM=set('이메일연락처멀티플레어옵션통계브핑라디오지도기록')  # 카러셀 라벨 실표시 음절
         # 사용자 지적 우선순위(여분 슬롯이 유한하므로 핵심 글자부터 그림자방지)
-        PRIO=[c for c in '이락처연멀티플레어메일옵션브리핑라디오지도통계' if c in assign]
+        PRIO=[c for c in '이어록락기연처멀티플레메일옵션브리핑라디오지도통계' if c in assign]
         PRIO+=[c for c in PROBLEM if c in assign and c not in PRIO]
         assigned=set(assign.values())
         valididx=set(c&0x3fff for c in valid)
@@ -333,14 +333,15 @@ def main():
         idx2ch={v:k for k,v in assign.items()}
         moved=[]
         for ch in PRIO:
-            pidx=assign[ch]-1  # 이전 title슬롯 idx (code 0x4000|idx, slot연속)
-            if pidx in assigned and pidx in valididx:
-                pch=idx2ch.get(pidx)
-                if pch and pch not in PROBLEM and empty:
-                    ni=empty.pop()
-                    assign[pch]=ni; assigned.discard(pidx); assigned.add(ni)
-                    idx2ch.pop(pidx,None); idx2ch[ni]=pch; moved.append(ch)
-        print('타이틀 음절 직접배정: %d개(유효 %d), 그림자방지 이주 %d: %s'%(len(tchars),len(vall),len(moved),''.join(moved)))
+            for d in (-1,+1):   # 이전+다음 슬롯 모두 비움(그림자 소스 방향 불확정 대비)
+                nidx=assign[ch]+d
+                if nidx in assigned and nidx in valididx:
+                    nch=idx2ch.get(nidx)
+                    if nch and nch not in PROBLEM and empty:
+                        ni=empty.pop()
+                        assign[nch]=ni; assigned.discard(nidx); assigned.add(ni)
+                        idx2ch.pop(nidx,None); idx2ch[ni]=nch; moved.append('%s%+d'%(ch,d))
+        print('타이틀 음절 직접배정: %d개(유효 %d), 그림자방지 이주 %d: %s'%(len(tchars),len(vall),len(moved),','.join(moved)))
     else:
         assign={ch:pool[k] for k,ch in enumerate(syset)}
     # 타이틀폰트 미러링용 배정표 내보내기(ch -> 코드 0x4000|idx)

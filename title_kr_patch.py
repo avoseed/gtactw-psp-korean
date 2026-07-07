@@ -60,6 +60,7 @@ def main():
                 if c2 and len(c2)<=MAXW: cols=c2; break
             else: cols=cols[:MAXW]
         if (slot-1) not in slots: clear(slot-1)  # 그림자소스(이전슬롯) 억제 — 비대상 이웃만
+        if (slot+1) not in slots: clear(slot+1)  # 다음슬롯도(라벨경로 그림자 방향 불확정, 2026-07-08)
         for x in range(2*STRIDE): raw[b+x]=0     # 자기 저장창 정리(고정 30B)
         for x in range(min(STRIDE,len(cols))):
             v=cols[x]

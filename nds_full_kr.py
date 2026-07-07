@@ -37,6 +37,7 @@ _THRESH=100
 CUSTOM=FONTKEY=='custom'   # 엑셀로 직접 편집한 글리프(custom_glyphs.json)+Galmuri7 폴백
 IS_BDF=(FONTKEY in BDF_FONTS) or CUSTOM
 TICK=os.environ.get('KR_TICK','1')=='1' and (not IS_BDF) and FONTKEY.startswith('galmuri')
+LEFTBOOST=os.environ.get('KR_LEFTBOOST','1')=='1' and (not IS_BDF)   # ㅓ계열 곁가지 강화(달무리 가독성)
 if not IS_BDF:
     FONT_TTF,FONT_SIZE=FONTS[FONTKEY]
     _pilfont=ImageFont.truetype(FONT_TTF, FONT_SIZE)
@@ -110,6 +111,24 @@ def _add_right_tick(cols, nticks):
     else: cols[t]|=(1<<2); cols[t]|=(1<<5)
     return cols
 
+# ㅓㅔㅕㅖ 등 '왼쪽 곁가지' 중성 index (세로획 왼쪽으로 짧은 가로)
+_LEFT_MEDIALS={4,5,6,7}   # ㅓ4 ㅔ5 ㅕ6 ㅖ7
+def _boost_left_tick(cols):
+    """달무리 8px에서 ㅓ계열 곁가지가 1px뿐이라 저해상도서 ㅣ(디)로 오인됨(2026-07-07 사용자지적).
+       세로획을 찾아 그 왼쪽 곁가지 컬럼의 획을 위로 1px 늘려 2px로 강화(더↔디 구별)."""
+    n=len(cols); vcol=-1
+    for cx in range(n-1,-1,-1):
+        if sum(1 for ry in range(1,7) if (cols[cx]>>ry)&1)>=4: vcol=cx; break
+    if vcol<1: return cols
+    lc=vcol-1
+    rows=[ry for ry in range(1,7) if (cols[lc]>>ry)&1]
+    if not rows: return cols
+    # 곁가지(세로획 왼쪽 짧은획)만 위로 1px 확장; 세로획 자체(rows>=4연속)는 건드리지 않음
+    if len(rows)>3: return cols   # 초성/받침 획이 겹친 컬럼이면 스킵
+    for ry in rows:
+        if ry-1>=1: cols[lc]|=1<<(ry-1)
+    return cols
+
 # ===== 16px 모드: 2차렌더(0x2000e84)를 글자 하단절반으로 활용 =====
 #  1차렌더=위8px(off), 2차렌더=아래8px(off+width). Galmuri11(11px, 사용자 기준폰트)을
 #  16행 셀에 native 배치(세로 다운스케일 없음=깨끗) + 가로만 목표폭으로 스케일.
@@ -165,9 +184,9 @@ def glyph_cols(ch, w=10):
     if IS_BDF:
         return _bdf_cols(ch, w)
     cols=_ttf_hires_cols(ch, w)
-    if TICK:
-        m=_medial(ch)
-        if m in _RIGHT_TICK: cols=_add_right_tick(cols,_RIGHT_TICK[m])
+    m=_medial(ch)
+    if TICK and m in _RIGHT_TICK: cols=_add_right_tick(cols,_RIGHT_TICK[m])
+    if LEFTBOOST and m in _LEFT_MEDIALS: cols=_boost_left_tick(cols)
     return cols
 
 def font_base(raw):

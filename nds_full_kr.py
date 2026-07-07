@@ -146,12 +146,20 @@ def _ttf_hires_cols(ch, w=10):
     try: dr.text((M,M),ch,font=_pilfont_em,fill=255,anchor='la')
     except TypeError: dr.text((M,M),ch,font=_pilfont_em,fill=255)
     px=img.load(); W=img.width; H=img.height; cols=[0]*w
+    # 잉크 bbox를 P(픽셀) 격자에 스냅 → phase 제거(획이 걸친 컬럼 수 일정 → 두께 일관).
+    # dalmoori 잉크가 렌더 시 격자와 미세하게 어긋나면 세로획이 1px/2px로 들쭉 → 스냅으로 균일.
+    # x축만 P격자 스냅(세로획 두께 균일). y축은 M고정=baseline 유지(마침표·받침 위치 보존).
+    ox=oy=M
+    xs=[x for x in range(W) for y in range(H) if px[x,y]>=128]
+    if xs:
+        x0=min(xs)
+        ox=x0-(x0%P)
     for cx in range(w):
         for ry in range(8):
             on=tot=0
             for sy in range(P):
                 for sx in range(P):
-                    xx=M+cx*P+sx; yy=M+ry*P+sy
+                    xx=ox+cx*P+sx; yy=oy+ry*P+sy
                     if 0<=xx<W and 0<=yy<H:
                         tot+=1
                         if px[xx,yy]>=128: on+=1

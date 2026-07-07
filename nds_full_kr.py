@@ -28,7 +28,7 @@ BDF_FONTS={'galmuri7':'fonts/ext/Galmuri7.bdf', 'galmuri7_wide':'fonts/ext/Galmu
            'galmuri9_8':'fonts/ext/Galmuri9.bdf', 'galmuri11_8':'fonts/ext/Galmuri11.bdf'}
 # galmuri7_wide = Galmuri7(8px 전용, ㄹ 등 획분리 깨끗)을 '가로 nearest-neighbor 확대'(WIDEN폭)로 크게.
 #   세로는 그대로(획 안 뭉갬) → 크게 보이되 식별성 유지. Galmuri11류 축소는 ㄹ 뭉갬으로 불가.
-FONTKEY=os.environ.get('KR_FONT','dalmoori')   # 확정폰트: dalmoori(정확 픽셀격자 변환). 한글+ASCII+부호 통일
+FONTKEY=os.environ.get('KR_FONT','galmuri7')   # 확정폰트: Galmuri7(네이티브 8px BDF, baseline정렬). dalmoori는 TTF→8px서 획붕괴(세/채/됩 등)로 교체(2026-07-07 사용자지적)
 # 149 크래시 이분탐색용: 이 json_si 범위 [LO,HI)만 번역, 나머지는 원문유지. 기본=전체.
 KR149LO=int(os.environ.get('KR_149LO','-1')); KR149HI=int(os.environ.get('KR_149HI','9999999'))
 WIDEN=int(os.environ.get('KR_WIDE','9'))  # 가로확대 목표폭(<=10, galmuri7_wide용)
@@ -80,9 +80,11 @@ def _bdf_cols(ch, w=10):
     wide = (FONTKEY=='galmuri7_wide')
     tw = min(WIDEN, w) if wide else min(bw, w)   # 가로 목표폭
     for ry,row in enumerate(bmp):
-        # 세로: <=8px면 그대로(획 안뭉갬), >8px면 비례축소(OR)
-        if bh<=8: cy=ry
+        # 세로: <=8px면 baseline 정렬(by 반영: 마침표·받침 하단 배치), >8px면 비례축소(OR).
+        # 셀 baseline row=7(하단1px 여백). BDF 원점=baseline, by=좌하단 offset(위+).
+        if bh<=8: cy=(7-by-bh)+ry
         else: cy=(ry*8)//bh
+        if cy<0: cy=0
         if cy>=8: cy=7
         v=int(row,16); nbits=len(row)*4
         for gx in range(tw):

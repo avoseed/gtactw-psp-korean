@@ -16,7 +16,8 @@ FONTPATH=_os.environ.get('KR_TITLE_FONT','fonts/ext/neodgm.ttf'); FONTPX=int(_os
 
 TCB=0x7a3200; N=604; C0=0x4023; XSHIFT=3
 GLYPH_LO=TCB+N*4; GLYPH_HI=0x7a7f60  # rec테이블(604엔트리) 바로 뒤부터 글리프영역
-MAXW=13  # 잉크폭 상한(인접 슬롯 간섭바이트=빈컬럼 조건)
+MAXW=13  # 잉크폭 상한(인접 슬롯 간섭바이트=빈컬럼). 12는 전 글자 과축소로 품질저하 → 13 유지.
+         # '이' 위 잔점·연락처 점은 라벨렌더러 2차렌더 그림자(off+stride 읽기)로, MAXW로는 미해결.
 STRIDE=15  # ★저장/렌더 스트라이드 = 전 슬롯 고정 15(2026-07-07 확정): w16=15(w-1처럼 보였던 우연),
            #  w15도 15(=w). 원본 w15 글리프가 stride15에서만 정합(stride14=산란) + 실기 '계'(w15슬롯)
            #  깨짐 재현으로 판정. 'stride=w-1' 기록은 w16만 검증한 오류였음.

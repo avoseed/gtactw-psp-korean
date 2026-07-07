@@ -28,7 +28,7 @@ BDF_FONTS={'galmuri7':'fonts/ext/Galmuri7.bdf', 'galmuri7_wide':'fonts/ext/Galmu
            'galmuri9_8':'fonts/ext/Galmuri9.bdf', 'galmuri11_8':'fonts/ext/Galmuri11.bdf'}
 # galmuri7_wide = Galmuri7(8px 전용, ㄹ 등 획분리 깨끗)을 '가로 nearest-neighbor 확대'(WIDEN폭)로 크게.
 #   세로는 그대로(획 안 뭉갬) → 크게 보이되 식별성 유지. Galmuri11류 축소는 ㄹ 뭉갬으로 불가.
-FONTKEY=os.environ.get('KR_FONT','galmuri7')   # 확정폰트: Galmuri7(네이티브 8px BDF, baseline정렬). dalmoori는 TTF→8px서 획붕괴(세/채/됩 등)로 교체(2026-07-07 사용자지적)
+FONTKEY=os.environ.get('KR_FONT','dalmoori')   # 확정폰트: dalmoori(사용자선호). 획 굵기 균일화 교정 진행(2026-07-07)
 # 149 크래시 이분탐색용: 이 json_si 범위 [LO,HI)만 번역, 나머지는 원문유지. 기본=전체.
 KR149LO=int(os.environ.get('KR_149LO','-1')); KR149HI=int(os.environ.get('KR_149HI','9999999'))
 WIDEN=int(os.environ.get('KR_WIDE','9'))  # 가로확대 목표폭(<=10, galmuri7_wide용)
@@ -136,24 +136,26 @@ def glyph16(ch, w=9):
             if grid[8+ry][x]: bot[x]|=1<<ry
     return top,bot
 
+_HIRES_THR=float(os.environ.get('KR_HIRES_THR','0.40'))  # 픽셀 잉크 커버리지 임계(획 굵기 균일화)
 def _ttf_hires_cols(ch, w=10):
-    """픽셀폰트 TTF: em(1unit=1px) 렌더 + em 좌상단 고정격자(P=em/8) 중앙샘플. dalmoori류 정확변환."""
+    """픽셀폰트 TTF: em(1unit=1px) 렌더 + em 좌상단 고정격자(P=em/8). 픽셀 '전체영역 커버리지'
+       (>=40%면 on). 중앙50%샘플은 획이 픽셀중앙 벗어나면 누락→굵기불균일/획끊김(2026-07-07
+       사용자지적). 전체영역+낮은임계로 원본획 충실·균일. dalmoori류 정확변환."""
     P=_PIX; M=P
     img=Image.new('L',(_EM+M*3,_EM+M*3),0); dr=ImageDraw.Draw(img)
     try: dr.text((M,M),ch,font=_pilfont_em,fill=255,anchor='la')
     except TypeError: dr.text((M,M),ch,font=_pilfont_em,fill=255)
     px=img.load(); W=img.width; H=img.height; cols=[0]*w
-    lo=max(1,P//4); hi=P-lo
     for cx in range(w):
         for ry in range(8):
             on=tot=0
-            for sy in range(lo,hi):
-                for sx in range(lo,hi):
+            for sy in range(P):
+                for sx in range(P):
                     xx=M+cx*P+sx; yy=M+ry*P+sy
                     if 0<=xx<W and 0<=yy<H:
                         tot+=1
                         if px[xx,yy]>=128: on+=1
-            if tot and on*2>=tot: cols[cx]|=1<<ry
+            if tot and on>=tot*_HIRES_THR: cols[cx]|=1<<ry
     return cols
 
 def glyph_cols(ch, w=10):

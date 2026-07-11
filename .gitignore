@@ -113,3 +113,7 @@ scratchpad_ov50_calls.json
 scratch_*.py
 scratch_*.txt
 *.stale_bak
+
+# --- Scratch/gdb session artifacts (2026-07-11) ---
+scratch_*
+*.gdb

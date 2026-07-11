@@ -117,3 +117,10 @@ scratch_*.txt
 # --- Scratch/gdb session artifacts (2026-07-11) ---
 scratch_*
 *.gdb
+
+# --- Session backups (.nds.pre_*/json.pre_*, never commit) ---
+*.nds.pre_*
+*.json.pre_*
+*.pre_removeB
+*.pre_email96
+scratchpad/

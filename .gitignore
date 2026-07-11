@@ -96,3 +96,20 @@ kr_assign.json
 *.jp2bak
 *.disabled
 c149_retrans_worksheet.json
+
+# --- ROM backups (.nds.* variants not caught by *.nds, 2026-07) ---
+*.nds.WORKINGBAK
+*.nds.prebdf9
+*.WORKINGBAK
+*.prebdf9
+
+# --- ROM-derived binary/analysis dumps (render RE, regenerate) ---
+ov50.bin
+ov50_dec.bin
+scratchpad_gdb_*.bin
+scratchpad_ov50_calls.json
+
+# --- Scratch probe files (temp, restore-after-probe) ---
+scratch_*.py
+scratch_*.txt
+*.stale_bak

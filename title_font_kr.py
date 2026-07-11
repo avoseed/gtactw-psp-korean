@@ -71,7 +71,8 @@ def render_cell_pixfont(fontpath,ch,px=16,cellh=16,thr=110):
     xs=[x for x in range(W) for y in range(H) if pxl[x,y]>thr]
     if not xs: return None
     x0=min(xs); mx=max(xs); bw=mx-x0+1
-    BASE_ROW=cellh-2
+    import os as _os
+    BASE_ROW=int(_os.environ.get('KR_TITLE_BASEROW', str(cellh-2)))  # ★baseline 행(작을수록 위로). 라벨 렌더러 대응(2026-07-10)
     cols=[0]*min(bw,16)
     for gx in range(len(cols)):
         for gy in range(cellh):
@@ -79,6 +80,30 @@ def render_cell_pixfont(fontpath,ch,px=16,cellh=16,thr=110):
             if 0<=cx<W and 0<=cy<H and pxl[cx,cy]>thr:
                 cols[gx]|=(1<<gy)
     return cols
+
+_bdf_cache={}
+def render_cell_bdf_baseline(bdfpath,ch,cellh=16,BASE=14,W=16):
+    """★픽셀-퍼펙트 BDF baseline 렌더(2026-07-10): render_cell_pixfont(TTF 14px 샘플링)이
+       글자마다 1px 들쭉(주 1-12, 예 0-15) → 사용자 '크기·높이 불균일' 지적. BDF는 정수 비트맵이라
+       샘플링 오차 0. per-글리프 BBX(bw,bh,bx,by)를 고정 baseline행 BASE에 정렬 → 전 글자 세로 일관.
+       cell_row = BASE-(by+bh)+r. 잉크 bbox로 좌우 트림(render_cell_pixfont와 동일 규약)."""
+    import os as _os
+    BASE=int(_os.environ.get('KR_TITLE_BASEROW',str(BASE)))
+    if bdfpath not in _bdf_cache: _bdf_cache[bdfpath]=load_bdf(bdfpath)
+    glyphs,H=_bdf_cache[bdfpath]
+    g=glyphs.get(ord(ch))
+    if not g: return None
+    (bw,bh,bx,by),bmp=g
+    cols=[0]*bw
+    hexbits=((bw+7)//8)*8
+    for r,rowval in enumerate(bmp):
+        cy=BASE-(by+bh)+r
+        if not(0<=cy<cellh): continue
+        for x in range(bw):
+            if (rowval>>(hexbits-1-x))&1: cols[x]|=(1<<cy)
+    while cols and cols[0]==0: cols.pop(0)     # 좌측 빈컬럼 트림(잉크 bbox 정렬)
+    while cols and cols[-1]==0: cols.pop()     # 우측 빈컬럼 트림
+    return cols[:W] if cols else None
 
 def render_cell_ttf(font,ch,cellh=16,thr=110):
     """PIL TTF 렌더 → 컬럼비트(16px). 픽셀폰트=정수px 퍼펙트, 벡터폰트=임계값 이진화."""

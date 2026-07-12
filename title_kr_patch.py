@@ -12,7 +12,7 @@ import struct, sys, json, io
 sys.stdout=io.TextIOWrapper(sys.stdout.buffer,encoding='utf-8')
 from title_font_kr import render_cell_pixfont, render_cell_bdf_baseline
 import os as _os
-FONTPATH=_os.environ.get('KR_TITLE_FONT','fonts/ext/Galmuri9.bdf'); FONTPX=int(_os.environ.get('KR_TITLE_PX','16'))  # 라벨/서브메뉴=Galmuri9(렌더오프셋~3px에도 우끝<clip). BDF native baseline.
+FONTPATH=_os.environ.get('KR_TITLE_FONT','fonts/ext/Galmuri11.bdf'); FONTPX=int(_os.environ.get('KR_TITLE_PX','16'))  # ★2026-07-12 Galmuri9→11: 잉크폭<=11(tail col12-14 무잉크=파편조건 유지)이면서 더 크고 넓어 자간·세로몰림 개선(PDA 글씨깨짐 사용자 지적).
 # ★2026-07-11 방향전환: 2차렌더 파편은 카러셀/PDA 라벨 렌더경로에서만 발생. 그 라벨 글자만 Galmuri9(파편회피),
 #   나머지(통계 카테고리·다이얼로그·헤더·받은편지함)는 Galmuri14 유지 → 원본 레이아웃/세로정렬 보존.
 #   (전역 Galmuri9는 짧은 글자가 메뉴 아이콘과 어긋나 '하단몰림'·받은편지함 깨짐 유발했음). 공유글자는 라벨측 우선.
@@ -43,25 +43,47 @@ def main():
     #   범위내(slot 0..N-1) 배정된 모든 타이틀 한글을 자동수집해 전수 페인트(슬롯충돌 없음 확인). 미사용 슬롯은 무해.
     tchars=[ch for ch,c in assign.items() if c>=0x4000 and 0<=(c-C0)<N and 0xAC00<=ord(ch)<=0xD7A3]
     raw=bytearray(open(rom,'rb').read())
+    # ★w15 슬롯(45개)은 할당간격 28B(=2*14) < 쓰기창 30B(stride15) → 이웃과 2B 겹침.
+    #   이전슬롯 창 tail = 우리 글자 col0-1 → 그림자렌더가 글자 왼쪽에 파편("받은편지함"의
+    #   받 앞 쉼표꼴, 2026-07-12 사용자 스크린샷·바이트대조 실증). 대책: (a)겹침 피해자
+    #   (w15 자신/직전이 w15인 슬롯)는 왼쪽 2컬럼 공백, (b)쓰기·클리어를 할당창으로 제한.
+    def alloc(slot):
+        w,fl,off=struct.unpack_from('<BBH',raw,TCB+slot*4)
+        return 2*STRIDE if w>=16 else 2*(STRIDE-1)
+    def prev_w15(slot):
+        if slot<=0: return False
+        w,_,_=struct.unpack_from('<BBH',raw,TCB+(slot-1)*4)
+        return w<16
     def clear(slot):
         if not(0<=slot<N): return
         w,fl,off=struct.unpack_from('<BBH',raw,TCB+slot*4); b=TCB+off-xshift(w)
-        if not(2<=w<=40) or b<GLYPH_LO or b+2*STRIDE>GLYPH_HI: return
-        for x in range(2*STRIDE): raw[b+x]=0
+        if not(2<=w<=40) or b<GLYPH_LO or b+alloc(slot)>GLYPH_HI: return
+        for x in range(alloc(slot)): raw[b+x]=0
     slots={}
     for ch in tchars:
         if ch not in assign: print('배정없음:',ch); continue
         slot=assign[ch]-C0
         if not(0<=slot<N): print('%s 슬롯범위밖(%d)'%(ch,slot)); continue
         slots[slot]=ch
+    # ★카러셀 라벨 그림자(2026-07-12 실기): 라벨 렌더러가 이전 슬롯 창의 tail(col>=10)을
+    #   그림자로 표출. Galmuri11(잉크<=11)은 col10-11이 걸려 "이'메일" 틱 발생(Galmuri9<=9는 무증상).
+    #   → 라벨 글자의 '직전 슬롯' 점유 글자만 Galmuri9(좁음)로 페인트해 그림자원 제거.
+    label_slots=set(s for s,c in slots.items() if c in LABELCHARS)
+    narrow_slots=set(s for s in slots if (s+1) in label_slots)
+    # ★'디'(slot249): G11 col9의 ㅣ가 실기서 소실(원인미상: 인접 w15군/정렬 추정) → G9로 회피(2026-07-12)
+    narrow_slots|=set(s for s,c in slots.items() if c in set('디'))
+    ll_adj=[(slots[s],slots[s+1]) for s in label_slots if (s+1) in label_slots and s in slots]
+    if ll_adj: print('★라벨-라벨 인접(그림자 상충):',ll_adj)
     painted=0; shrunk=0
     for slot in sorted(slots):
         ch=slots[slot]
         w,fl,off=struct.unpack_from('<BBH',raw,TCB+slot*4)
         ob=TCB+off-xshift(w)                     # 원본 페인트 원점(유효성/구잔여 클리어용)
         if not(2<=w<=40) or ob<GLYPH_LO or ob+2*STRIDE>GLYPH_HI: print('%s 무효슬롯%d'%(ch,slot)); continue
-        isbig=ch in set('주의')                   # 주의 헤더만 Galmuri14, 나머지 전부 Galmuri9(Build B: 라벨 파편 최소화)
-        fp=BIGFONT if isbig else FONTPATH
+        isbig=ch in set('주의')                   # 주의 헤더만 Galmuri14
+        isnarrow=(slot in narrow_slots) and not isbig
+        # ★narrow는 G9 네이티브(잉크<=col8, 그림자존 밖). G11 NN압축은 '일'→'을' 오독 유발(실기).
+        fp=BIGFONT if isbig else ('fonts/ext/Galmuri9.bdf' if isnarrow else FONTPATH)
         cols=rc(ch,FONTPX,fp,14 if isbig else LABEL_BASE)
         if cols is None: continue
         # ★잉크폭 상한 MAXW=13(off-3 렌더창 간섭 방지). BDF는 클리핑만.
@@ -86,12 +108,23 @@ def main():
         b=TCB+off-xshift(neww)
         if (slot-1) not in slots: clear(slot-1)  # 그림자소스(이전슬롯) 억제 — 비대상 이웃만
         if (slot+1) not in slots: clear(slot+1)
-        for x in range(2*STRIDE): raw[b+x]=0     # 신 저장창 정리
+        A=alloc(slot)
+        for x in range(A): raw[b+x]=0            # 신 저장창 정리(할당범위만)
         for p in range(ob,b):                    # 구원점(off-3)이 신원점(off)보다 앞이면 잔여 클리어
             if GLYPH_LO<=p<GLYPH_HI: raw[p]=0
+        # ★겹침 피해자(w15 자신 or 직전이 w15)는 왼쪽 2컬럼 여백 → 이전창 tail=0 → 파편소멸.
+        margin=2 if (w<16 or prev_w15(slot)) else 0
+        if margin:
+            cols=[0]*margin+list(cols)
+            while len(cols)>0 and len(cols)>13 and not cols[-1]: cols.pop()
+            cols=cols[:13]                       # 잉크 col<=12 보장(다음슬롯 head 침범 방지)
+        if isnarrow: cols=cols[:9]               # 그림자 가시영역(col>=9) 잉크 금지 보증(G9는 원래 <=8)
         for x in range(min(STRIDE,len(cols))):
             v=cols[x]
-            raw[b+x]=v&0xff; raw[b+STRIDE+x]=(v>>8)&0xff   # planar 고정 stride=15
+            lo_i=b+x; hi_i=b+STRIDE+x
+            if hi_i>=b+A and (v>>8)&0xff==0: continue  # 할당 밖(겹침 2B)엔 0 쓰기 생략=이웃 보존
+            if lo_i<b+A: raw[lo_i]=v&0xff
+            if hi_i<b+A: raw[hi_i]=(v>>8)&0xff   # planar stride=15, 쓰기는 할당창 내로 제한
         painted+=1
     open(rom,'wb').write(raw)
     print('타이틀 페인트(advance축소=%s): %d개 (축소 %d): %s'%(TIGHTEN,painted,shrunk,rom))

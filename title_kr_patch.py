@@ -16,7 +16,13 @@ FONTPATH=_os.environ.get('KR_TITLE_FONT','fonts/ext/Galmuri11.bdf'); FONTPX=int(
 # ★2026-07-11 방향전환: 2차렌더 파편은 카러셀/PDA 라벨 렌더경로에서만 발생. 그 라벨 글자만 Galmuri9(파편회피),
 #   나머지(통계 카테고리·다이얼로그·헤더·받은편지함)는 Galmuri14 유지 → 원본 레이아웃/세로정렬 보존.
 #   (전역 Galmuri9는 짧은 글자가 메뉴 아이콘과 어긋나 '하단몰림'·받은편지함 깨짐 유발했음). 공유글자는 라벨측 우선.
-LABELCHARS=set(_os.environ.get('KR_LABEL_CHARS','멀티플레이어연락처라디오브리핑옵션통계이메일지도켬끔차고게임호스트'))
+# ★2026-07-12 축소: 지도→GPS·라디오→RADIO(영문 라벨화)로 라/디/오/지/도 제외,
+#   '임'(게임 서브라벨) 제외 — '일'(이메일)이 임-보호용 G9로 작아지는 괴리 해소(사용자 지적).
+LABELCHARS=set(_os.environ.get('KR_LABEL_CHARS','멀티플레이어연락처브리핑옵션통계이메일켬끔차고게호스트'))
+# 커스텀 타이틀 글리프: '쉈'(빈도1, 대사는 메인폰트라 무영향) 슬롯을 십자키(D-pad)로 전용.
+# 사망화면 "이동" 힌트(c149 nds69)가 이 코드를 사용. 16px 십자(세로 cols4-7, 가로 rows5-8).
+DPAD16=[0x01e0,0x01e0,0x01e0,0x01e0,0x1ffe,0x1ffe,0x1ffe,0x1ffe,0x01e0,0x01e0,0x01e0,0x01e0]
+CUSTOM_TITLE={'쉈':DPAD16}
 BIGFONT=_os.environ.get('KR_TITLE_BIGFONT','fonts/ext/Galmuri14.bdf') # 라벨 외 전부 Galmuri14(원본 크기)
 TIGHTEN=_os.environ.get('KR_TITLE_TIGHTEN','0')=='1'                  # ★rec.w(advance) 축소=PDA 크래시(2026-07-11 실증 [[ctw-recw-crash]]) → 기본 OFF. 절대 켜지 말것.
 LABEL_BASE=int(_os.environ.get('KR_LABEL_BASEROW','14'))              # ★Galmuri9 라벨 baseline. 라벨은 카러셀 전용경로라 14 유지(원래 정상).
@@ -70,8 +76,6 @@ def main():
     #   → 라벨 글자의 '직전 슬롯' 점유 글자만 Galmuri9(좁음)로 페인트해 그림자원 제거.
     label_slots=set(s for s,c in slots.items() if c in LABELCHARS)
     narrow_slots=set(s for s in slots if (s+1) in label_slots)
-    # ★'디'(slot249): G11 col9의 ㅣ가 실기서 소실(원인미상: 인접 w15군/정렬 추정) → G9로 회피(2026-07-12)
-    narrow_slots|=set(s for s,c in slots.items() if c in set('디'))
     ll_adj=[(slots[s],slots[s+1]) for s in label_slots if (s+1) in label_slots and s in slots]
     if ll_adj: print('★라벨-라벨 인접(그림자 상충):',ll_adj)
     painted=0; shrunk=0
@@ -84,7 +88,10 @@ def main():
         isnarrow=(slot in narrow_slots) and not isbig
         # ★narrow는 G9 네이티브(잉크<=col8, 그림자존 밖). G11 NN압축은 '일'→'을' 오독 유발(실기).
         fp=BIGFONT if isbig else ('fonts/ext/Galmuri9.bdf' if isnarrow else FONTPATH)
-        cols=rc(ch,FONTPX,fp,14 if isbig else LABEL_BASE)
+        if ch in CUSTOM_TITLE:
+            cols=list(CUSTOM_TITLE[ch]); isnarrow=False
+        else:
+            cols=rc(ch,FONTPX,fp,14 if isbig else LABEL_BASE)
         if cols is None: continue
         # ★잉크폭 상한 MAXW=13(off-3 렌더창 간섭 방지). BDF는 클리핑만.
         if len(cols)>MAXW:

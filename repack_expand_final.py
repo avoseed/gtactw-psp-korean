@@ -58,8 +58,17 @@ def build_full(ji,info,orig):
     for _ in range(nstr):
         ln=struct.unpack_from('<H',orig,p)[0]; p+=2
         ostr.append(list(struct.unpack_from('<%dH'%ln,orig,p))); p+=2*ln
+    # 149 특수슬롯 보존(오늘 in-place 수정, tr로 표현 불가한 커스텀 글리프):
+    #  nds69 = [십자키글리프('쉈' 슬롯)][공백][이][동] (사망/저장 UI 조작힌트, §19추가2)
+    SPECIAL149={}
+    if ji=='149':
+        def code(ch):
+            v=assign.get(ch); return (v if v>=0x4000 else 0x4000|v) if v else None
+        cx,ci,cd=code('쉈'),code('이'),code('동')
+        if cx and ci and cd: SPECIAL149[69]=[cx,0x20,ci,cd]
     out=[]
     for si in range(nstr):
+        if si in SPECIAL149: out.append(list(SPECIAL149[si])); continue
         t=tstr(ji,info,si)
         if t.strip()=='<ffa0>' or t=='': out.append(list(ostr[si])); continue
         oic=[c for c in ostr[si] if 0xa8<=c<=0xc3]

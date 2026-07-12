@@ -304,3 +304,23 @@ noB(gtactw_test_noB.nds, crashfix (B) 제거)로 실기: **부팅→자유이동
 - **세이브 확보됨**: 미션1(Yu Jian) 클리어 세이브 = `gtactw_test_hdrfix.sav`(=`gtactw_test_strfix.sav`로 복사). 새 테스트롬은 같은 파일명.sav 복사 → 게임 불러오기 → 수초 내 PDA 검증.
 - 게임 팁: Enter=컷씬 스킵, `=빨리감기, 창문 8~10회 빠른 연타(15초 제한), 핫와이어=드라이버 드래그 후 점화구 중심 반시계 원드래그(느리게), 수영=방향키, 차 탑승=X키 근접.
 - PDA 카러셀/서브메뉴 열기: 터치 더블탭(중앙 아이콘) 또는 방향키+더블탭. 캐러셀 드래그는 1회에 2슬롯 이동.
+
+## 16. game.pak 용량확장 완주 + 폰트40글자 (2026-07-12)
+
+### 핵심 성과: 컨테이너 용량제한 완전 돌파 → 번역 100% 반영
+- **game.pak 구조 해독**: 파일#193=TOC(리소스디렉터리), 파일#194=데이터. TOC 8B엔트리=`[이름해시3B][오프셋3B<<8][size슬롯2B]`. 컨테이너 위치는 TOC에만 기록(코드 하드코딩 아님). fontlib.py의 toc_info/jk로 이미 파싱됨.
+- **확장법(repack_expand_final.py)**: 변경 컨테이너를 game.pak **끝**에 재배치 + TOC 오프셋/size in-place 갱신 + size table 고유값 재구성(690슬롯 유지, 초과분은 기존 size로 fit·여분0패딩). TOC·game.pak **시작위치 이동금지**(밀면 hang). 저장은 **raw in-place+FAT 수동**(ndspy saveToFile 금지=secure area 손상→hang).
+- **실기검증(melonDS)**: 검증A(끝패딩)·E(컨테이너 재배치)·최종(48컨테이너) 모두 정상부팅. 반영 92.7%→**100.0%**.
+
+### 폰트 40글자 추가 (add_glyphs.py)
+- 새 번역으로 등장한 미포함 글자 40종(맬찜층폰싹빛 등)이 kr_assign에 없어 공백처리→불일치.
+- 빈 width10 슬롯(409개 여유)에 배정 + kr_assign.json 갱신(1147→1187) + dalmoori 8px 글리프 페인트(main_font_kr_patch의 w-1 방식). 백업 kr_assign.json.pre_glyph40, ROM .pre_glyph40.
+
+### 산출물
+- **GTACTW_KR_최종_확장_폰트40.nds** = 최종본(149제외 100%, 부팅검증). = gtactw_jp_KR_149on_expand.nds 사본.
+- 스크립트: repack_expand_final.py(확장), add_glyphs.py(폰트), verify_expand.py(검증), analyze_pak.py, build_verifyE.py.
+
+### 149: 확장방식 부팅 성공(진전) — 무기데이터 무결성 게임진행 검증 필요
+- 이전 in-place 방식(원위치 크기변경)=hang이었으나, **확장방식(원위치 방치+끝 재배치)은 149 포함해도 정상부팅**(gtactw_test_149expand.nds, --with149).
+- 단 149 내부 무기데이터 오프셋참조가 컨테이너 내부에 있어, 무기상점·미션화면 무결성은 실기 게임진행으로 확인 필요(부팅만으로 미확정). tr['149'] 1367문자열 존재.
+- 권고: 최종본은 149제외 기본. 149포함본은 실기(무기상점/미션) 검증 후 확정.

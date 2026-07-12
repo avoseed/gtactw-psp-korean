@@ -58,14 +58,10 @@ def build_full(ji,info,orig):
     for _ in range(nstr):
         ln=struct.unpack_from('<H',orig,p)[0]; p+=2
         ostr.append(list(struct.unpack_from('<%dH'%ln,orig,p))); p+=2*ln
-    # 149 특수슬롯 보존(오늘 in-place 수정, tr로 표현 불가한 커스텀 글리프):
-    #  nds69 = [십자키글리프('쉈' 슬롯)][공백][이][동] (사망/저장 UI 조작힌트, §19추가2)
+    # ★2026-07-13 원복: nds69는 사망/미션결과 배너 아래 줄. JP 원문 = 「ミッション失敗」(미션 실패).
+    #   과거 PSP 메뉴힌트 '<ff31><ff16> 이동'이 강제매칭돼 들어온 걸 십자키 커스텀 글리프로
+    #   다듬었으나, 일판엔 없는 UI라 사용자 지시로 제거. slot_override(149.69/70)로 원문 복원.
     SPECIAL149={}
-    if ji=='149':
-        def code(ch):
-            v=assign.get(ch); return (v if v>=0x4000 else 0x4000|v) if v else None
-        cx,ci,cd=code('쉈'),code('이'),code('동')
-        if cx and ci and cd: SPECIAL149[69]=[cx,0x20,ci,cd]
     out=[]
     for si in range(nstr):
         if si in SPECIAL149: out.append(list(SPECIAL149[si])); continue

@@ -399,8 +399,13 @@ def main():
             # 구두점 수제보정: dalmoori 자동변환이 약한 글리프(2026-07-07 사용자 '! 안보임').
             # '!'=w2: 자동변환 [0,95](1px 세로줄, 실기 비가시) → [95,95] 2px 세로줄+점.
             PUNCT_FIX={'!':[0x5f,0x5f]}
+            # JP 차트 정합: 소문자 슬롯=코드-5, '_'=122 (ascii_dalmoori.py 참고 — raw 97~122
+            # 슬롯 페인트는 JP small-caps 렌더(코드+27) 슬롯을 오염시킴. 2026-07-12)
             for ch in au:
-                code=ord(ch); w,fl,off=rec(code)
+                code=ord(ch)
+                if 97<=code<=122: code-=5
+                elif code==95: code=122
+                w,fl,off=rec(code)
                 if w<=0 or off<=0: continue
                 cs=PUNCT_FIX.get(ch) or glyph_cols(ch,w)
                 cs=(list(cs)+[0]*w)[:w]
@@ -429,6 +434,9 @@ def main():
                 o=ord(val)
                 if val=='\n': out.append(0x0a)
                 elif val==' ': out.append(0x20)
+                # JP 차트 정합(2026-07-12): 소문자=코드-5(92~117), '_'=122. ascii_dalmoori.py와 세트.
+                elif 97<=o<=122: out.append(o-5)
+                elif o==95: out.append(122)
                 elif 0x21<=o<0x7f: out.append(o)
                 else: out.append(0x4000|assign[val])
         return out

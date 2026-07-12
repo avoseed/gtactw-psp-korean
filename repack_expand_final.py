@@ -39,6 +39,10 @@ def enc_string(text,orig_icons=None):
             o=ord(val)
             if val=='\n': out.append(0x0a)
             elif val==' ': out.append(0x20)
+            # JP 차트 정합(2026-07-12): 소문자=코드-5(92~117, small-caps 렌더와 동일 슬롯),
+            # '_'=122(원본 미사용 슬롯에 페인트). ascii_dalmoori.py와 세트.
+            elif 97<=o<=122: out.append(o-5)
+            elif o==95: out.append(122)
             elif 0x21<=o<0x7f: out.append(o)
             elif val in assign: out.append(assign[val] if assign[val]>=0x4000 else (0x4000|assign[val]))
             else: out.append(0x20)

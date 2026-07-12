@@ -30,9 +30,17 @@ def rec(idx): return struct.unpack_from('<BBH',raw,cmapbase+idx*4)
 # 수제보정: '!'=w2 자동변환이 실기 비가시(2026-07-07) → 2px 세로줄+점
 # '0'/'8': 달무리 0=3px dotted-zero(중앙점), 8=좁은허리 → NN확대시 0↔8 혼동(실기 통계 확인).
 #   5px 수제 아웃라인으로 교체(rows0-6): 0=중앙 비움, 8=중앙 가로대.
+# 'i'/'l': 달무리 1px 스템이 실기 비가시 수준(2026-07-12 사용자 '라디오 영문 l·i 가늘어').
+#   JP 원본은 2px 설계(양 컬럼 잉크·무갭 허용) → 동일하게 2px 볼드화.
+# '('/')' : 달무리 잉크가 col3(w-1)에 걸려 일부 렌더러에서 우측 잘림 + '(' 왜소(2026-07-12
+#   사용자 지적) → 3px 수제(잉크 col0~2 한정 = w-1 클립세이프). rows0-6 기준(하강은 baseline_shift).
 PUNCT_FIX={'!':[0x5f,0x5f],
            '0':[0x00,0x3e,0x41,0x41,0x41,0x3e,0x00],
-           '8':[0x00,0x36,0x49,0x49,0x49,0x36,0x00]}
+           '8':[0x00,0x36,0x49,0x49,0x49,0x36,0x00],
+           'i':[0x7a,0x7a],
+           'l':[0x7f,0x7f],
+           '(':[0x00,0x3e,0x41,0x00],
+           ')':[0x41,0x3e,0x00,0x00]}
 
 def fit_cols(ch, w, maxstretch=2.0):
     """달무리 잉크를 [col1..col w-2]에 NN 가로확대로 맞춤. w<=3은 무확대."""
@@ -56,11 +64,21 @@ def fit_cols(ch, w, maxstretch=2.0):
         if 1+gx<w: out[1+gx]=src[min(sx,x1)]
     return out
 
+def baseline_shift(cols, ch):
+    """원본 JP 정합: ASCII 베이스라인=row7(한글과 동일). bot<=6이면 1px 하강,
+    bot==7(descender g/j/p/q/y·Q꼬리)은 row7에 흡수. ','는 점6+꼬리7 해부가 이미 정답이라 제외.
+    (ascii_baseline_shift.py와 동일 규칙, 2026-07-12)"""
+    if ch==',': return cols
+    ys=[y for c in cols for y in range(8) if (c>>y)&1]
+    if not ys: return cols
+    if max(ys)<=6: return [(c<<1)&0xff for c in cols]
+    return [((c<<1)&0xff)|(c&0x80) for c in cols]
+
 def paint(code, ch):
     w,fl,off=rec(code)
     if w<=0 or off<=0:
         print('  [경고] %r code=%d rec 무효(w=%d off=%d)'%(ch,code,w,off)); return 0
-    cols=fit_cols(ch,w)
+    cols=baseline_shift(fit_cols(ch,w), ch)
     ink=sum(bin(c).count('1') for c in cols)
     for x in range(w): raw[cmapbase+off+x]=cols[x]
     if ink<3: print('  [주의] %r code=%d w=%d ink=%d픽셀 — 육안확인 필요'%(ch,code,w,ink))

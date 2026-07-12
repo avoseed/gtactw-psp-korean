@@ -124,3 +124,4 @@ scratch_*
 *.pre_removeB
 *.pre_email96
 scratchpad/
+*.json.bak_*

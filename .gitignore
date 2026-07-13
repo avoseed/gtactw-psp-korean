@@ -125,3 +125,6 @@ scratch_*
 *.pre_email96
 scratchpad/
 *.json.bak_*
+
+# --- 감수 대조 덤프(파생, 재생성 가능: 인수인계 부록A) ---
+감수_대조덤프_전체.json

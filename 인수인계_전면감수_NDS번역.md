@@ -141,8 +141,10 @@ translations.json / override의 값은 **평문 한국어 + 특수 토큰**이�
 # 2) (신규 음절이 생겼으면) 전체 리빌드로 폰트 재생성:
 py nds_full_kr.py            # kr_assign 재생성+글리프 페인트 → 정본(gtactw_jp_KR_149on.nds) 갱신
 py title_kr_patch.py gtactw_jp_KR_149on.nds
+py ascii_dalmoori.py         # ★필수: ASCII fit-to-advance 재페인트+수제글리프(w/W/v/V·0/8·i/l·괄호).
+                             #   nds_full_kr가 ASCII를 구방식(무확대)으로 되칠하므로 생략하면 회귀!
 py fix_overlay_col0.py gtactw_jp_KR_149on.nds
-#    (신규 음절이 없으면 위 3줄 생략 가능 — 폰트 그대로)
+#    (신규 음절이 없으면 위 4줄 생략 가능 — 폰트 그대로)
 
 # 3) 컨테이너 리패킹(확장):
 py repack_expand_final.py --apply --with149   # → gtactw_test_149expand.nds (149 포함, 실기용)

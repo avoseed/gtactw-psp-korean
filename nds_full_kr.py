@@ -177,10 +177,16 @@ def _ttf_hires_cols(ch, w=10):
             if tot and on>=tot*_HIRES_THR: cols[cx]|=1<<ry
     return cols
 
+# 달무리에 글리프 없는 문장부호 수제(2026-07-13 빈글리프 검출): em/en 대시=중앙 가로선.
+# 달무리 8px에서 '—'는 잉크0(빈칸) → 이메일 40곳서 안 보임. row3~4 가로바로 대체.
+_PUNCT_GLYPH={'—':lambda w:[0]+[0x18]*max(1,w-2)+[0], '–':lambda w:[0]+[0x18]*max(1,w-2)+[0],
+              '―':lambda w:[0]+[0x18]*max(1,w-2)+[0]}
 def glyph_cols(ch, w=10):
-    """8px 1bpp 컬럼 추출. custom(엑셀편집)>BDF>TTF(고해상도 다운샘플) 우선순위."""
+    """8px 1bpp 컬럼 추출. custom(엑셀편집)>수제부호>BDF>TTF(고해상도 다운샘플) 우선순위."""
     if CUSTOM and ch in _CUSTOM:
         c=list(_CUSTOM[ch]); return (c+[0]*w)[:w]
+    if ch in _PUNCT_GLYPH:
+        c=_PUNCT_GLYPH[ch](w); return (c+[0]*w)[:w]
     if IS_BDF:
         return _bdf_cols(ch, w)
     cols=_ttf_hires_cols(ch, w)

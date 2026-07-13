@@ -22,8 +22,17 @@ CHANGELOG  = 'CHANGELOG.md'
 def verfile(v): return 'GTACTW_KR_v%s.nds' % v
 
 def bump(cur):
-    tenths = round(float(cur) * 10) + 1
-    return '%.1f' % (tenths / 10.0)
+    # 버전 정책(2026-07-14~): X.Y.Z 3자리. 매 릴리스 세번째 자리(patch) +1, 범위 1~999.
+    # 999 넘으면 patch=1로 롤오버하며 Y(minor) +1. 구 2자리(예 "1.2")는 patch=0으로 승격 후 +1.
+    parts = cur.split('.')
+    if len(parts) < 3:
+        parts = (parts + ['0', '0'])[:3]
+    major, minor, patch = int(parts[0]), int(parts[1]), int(parts[2])
+    patch += 1
+    if patch > 999:
+        patch = 1
+        minor += 1
+    return '%d.%d.%d' % (major, minor, patch)
 
 def main():
     init = '--init' in sys.argv

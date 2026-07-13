@@ -144,11 +144,13 @@ py title_kr_patch.py gtactw_jp_KR_149on.nds
 py ascii_dalmoori.py         # ★필수: ASCII fit-to-advance 재페인트+수제글리프(w/W/v/V·0/8·i/l·괄호).
                              #   nds_full_kr가 ASCII를 구방식(무확대)으로 되칠하므로 생략하면 회귀!
 py fix_ae_spacing.py gtactw_jp_KR_149on.nds        # ㅐ계열 모음이 자음에 붙은 음절(해·개·새 등) 자간 교정
-py fix_banner_col0_title.py gtactw_jp_KR_149on.nds # ★배너(미션 실패/성공 등) 타이틀글리프 col0-공백 시프트.
-                             #   배너=타이틀폰트 시프트렌더(col0 스킵)라 '미'(col0 10px) 왼쪽변 잘림→깨짐. fix_overlay_col0(메인폰트)로는 무효였음(v1.1까지 미해결).
+py fix_banner_compact.py gtactw_jp_KR_149on.nds    # ★배너(미션 실패/성공 등) 타이틀글리프를 Galmuri9(8px)로 재렌더.
+                             #   ★배너 렌더러 진짜 동작(실기 눈금자/마커 규명 v1.2.1): 가시 컬럼 col0~8뿐, col9+ 잉크는 좌측 오버플로.
+                             #   Galmuri11 한글(잉크 col0~10)은 '미'의 ㅣ(col9~10)가 넘쳐 ㅁ상자만 남아 "口"로 깨짐.
+                             #   → 8px 전용 Galmuri9로 재렌더(ㅁ 작고 ㅣ 분리, col9 오버플로 없음). NN압축·col0시프트(구 fix_banner_col0_title)는 오진, 삭제됨.
 py fix_overlay_col0.py gtactw_jp_KR_149on.nds
 #    (신규 음절이 없으면 위 6줄 생략 가능 — 폰트 그대로)
-#    ※미해결 잔여(경미): 미션 배너 '미' 앞 미세 틱(2차렌더), '미션 성공'의 '공' 우측 꼬리(w15 슬롯 겹침, 갱 슬롯176 잉크 누출). 렌더코드/슬롯재배치 필요.
+#    ※미해결 잔여(경미): 미션 배너 첫 글자 앞 미세 틱(col9+ 오버플로 잔재, 1~2px). 렌더코드 패치 필요.
 
 # 3) 컨테이너 리패킹(확장):
 py repack_expand_final.py --apply --with149   # → gtactw_test_149expand.nds (149 포함, 실기용)

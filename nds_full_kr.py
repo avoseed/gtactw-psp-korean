@@ -38,6 +38,7 @@ CUSTOM=FONTKEY=='custom'   # 엑셀로 직접 편집한 글리프(custom_glyphs.
 IS_BDF=(FONTKEY in BDF_FONTS) or CUSTOM
 TICK=os.environ.get('KR_TICK','1')=='1' and (not IS_BDF) and FONTKEY.startswith('galmuri')
 LEFTBOOST=os.environ.get('KR_LEFTBOOST','1')=='1' and (not IS_BDF)   # ㅓ계열 곁가지 강화(달무리 가독성)
+NORM_BASELINE=os.environ.get('KR_NORM_BASELINE','1')=='1' and (not IS_BDF)  # ★ㅗ/ㅡ 가로모음 음절(7px) 하단정렬 균일화. 기본 ON.
 if not IS_BDF:
     FONT_TTF,FONT_SIZE=FONTS[FONTKEY]
     _pilfont=ImageFont.truetype(FONT_TTF, FONT_SIZE)
@@ -193,6 +194,13 @@ def glyph_cols(ch, w=10):
     m=_medial(ch)
     if TICK and m in _RIGHT_TICK: cols=_add_right_tick(cols,_RIGHT_TICK[m])
     if LEFTBOOST and m in _LEFT_MEDIALS: cols=_boost_left_tick(cols)
+    # ★baseline 정규화(2026-07-15, 사용자 '대사폰트 크기 불균일'): ㅗ/ㅡ계열 가로모음 음절은
+    #   모음 가로줄이 row6에서 끝나 row7 비움=1px 짧아 다른 글자보다 위로 떠 보임(측정: 28/112자).
+    #   한글이고 하단행이 row6이면 전체를 1px 아래로 시프트해 baseline(row7)에 맞춤. ASCII/부호 제외.
+    if NORM_BASELINE and 0xAC00<=ord(ch)<=0xD7A3:
+        rr=[y for y in range(8) if any((c>>y)&1 for c in cols)]
+        if rr and max(rr)==6 and min(rr)==0:
+            cols=[((c<<1)&0xff) for c in cols]
     return cols
 
 def font_base(raw):

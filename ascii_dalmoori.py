@@ -20,7 +20,27 @@ advance(8~10px)를 못 채워서 + raw 슬롯 폭이 엉뚱한 글자 폭이어�
 import os, struct, sys, io
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 os.environ.setdefault('KR_FONT','dalmoori')
-from nds_full_kr import glyph_cols, font_base, BIAS
+from nds_full_kr import glyph_cols, font_base, BIAS, _load_bdf
+
+# ★영문 폰트 = galmuri7 (2026-07-16 사용자 '영문은 갈무리7으로 전환'). 한글은 dalmoori 유지.
+#   배경: dalmoori ASCII는 TTF→8px 축소라 m/n/u/v/w 뭉갬·굵기불균일이 태생적. galmuri7은 8px
+#   전용 픽셀폰트라 전 글자 또렷·균일. 한글(dalmoori)과 베이스라인·높이도 맞음(실측 확인).
+#   galmuri7 네이티브 글리프를 col1 시작으로 배치 → baseline_shift가 row7 정렬(한글과 동일).
+#   KR_ASCII_FONT=dalmoori 로 두면 구 방식(dalmoori+PUNCT_FIX+fit-to-advance) 복귀 가능.
+ASCII_FONT=os.environ.get('KR_ASCII_FONT','galmuri7')
+_G7=_load_bdf('fonts/ext/Galmuri7.bdf')
+def g7_native(ch):
+    """galmuri7 BDF 글리프를 8행 셀에 네이티브 배치(baseline row6), col1 시작. 없으면 None."""
+    o=ord(ch)
+    if o not in _G7: return None
+    (bw,bh,bx,by),bmp=_G7[o]
+    cols=[0]*(bw+2)
+    for ry,row in enumerate(bmp):
+        cy=max(0,min(7,(7-by-bh)+ry))    # _bdf_cols와 동일 baseline 계산(bh<=8)
+        v=int(row,16); nb=len(row)*4
+        for gx in range(bw):
+            if (v>>(nb-1-gx))&1: cols[1+gx]|=1<<cy
+    return cols
 
 ROM=sys.argv[1] if len(sys.argv)>1 else 'gtactw_jp_KR_149on.nds'
 raw=bytearray(open(ROM,'rb').read())
@@ -34,10 +54,11 @@ def rec(idx): return struct.unpack_from('<BBH',raw,cmapbase+idx*4)
 #   JP 원본은 2px 설계(양 컬럼 잉크·무갭 허용) → 동일하게 2px 볼드화.
 # '('/')' : 달무리 잉크가 col3(w-1)에 걸려 일부 렌더러에서 우측 잘림 + '(' 왜소(2026-07-12
 #   사용자 지적) → 3px 수제(잉크 col0~2 한정 = w-1 클립세이프). rows0-6 기준(하강은 baseline_shift).
-# 'w'/'W'/'v'/'V': 달무리 원본이 3px뿐이라 NN확대시 중앙 획 소실 → w가 u와 동형
-#   (실기 URL 'www'→'uuu' 오독, 2026-07-13 사용자 지적), v는 바닥이 왼쪽으로 뭉개짐.
-#   수제 재설계: 외곽 2px 스템, w=중앙 1px 스템+분리 바닥(.##.##.), v=2px 수렴점.
-#   w/W 슬롯 advance=10(잉크 col1~7), v/V=8(col1~6). col0 공백 유지.
+# 'm'/'w'/'W'/'v'/'V': 달무리 원본이 3px뿐이라 NN확대시 중앙 획 소실/뭉갬 → m 판독난, w=u 동형
+#   ('www'→'uuu' 오독), v 바닥 뭉개짐. 구 수제(2.0확대 대응 굵은 외곽)는 자연폭(1.0) 전환 후
+#   나머지 얇은 글자와 '이질감'(2026-07-15 사용자 지적) + m 여전히 판독난. → galmuri7(8px 네이티브
+#   픽셀폰트)의 m/M/v/V/w/w 글리프를 이식(얇고 또렷·일관). 앞 0x00=col1 시작 정렬(달무리 규약).
+#   n/u는 달무리 자연폭이 양호해 유지. 세로위치는 baseline_shift가 row7로 하강(타 글자와 동일).
 PUNCT_FIX={'!':[0x5f,0x5f],
            '0':[0x00,0x3e,0x41,0x41,0x41,0x3e,0x00],
            '8':[0x00,0x36,0x49,0x49,0x49,0x36,0x00],
@@ -45,13 +66,19 @@ PUNCT_FIX={'!':[0x5f,0x5f],
            'l':[0x7f,0x7f],
            '(':[0x00,0x3e,0x41,0x00],
            ')':[0x41,0x3e,0x00,0x00],
-           'w':[0x00,0x3c,0x7c,0x40,0x30,0x40,0x7c,0x3c],
-           'W':[0x00,0x3f,0x7f,0x40,0x38,0x40,0x7f,0x3f],
-           'v':[0x00,0x1c,0x3c,0x60,0x60,0x3c,0x1c],
-           'V':[0x00,0x1f,0x3f,0x60,0x60,0x3f,0x1f]}
+           'm':[0x00,0x7c,0x04,0x7c,0x04,0x78],
+           'M':[0x00,0x7f,0x06,0x18,0x06,0x7f],
+           'v':[0x00,0x0c,0x30,0x40,0x30,0x0c],
+           'V':[0x00,0x03,0x1c,0x60,0x1c,0x03],
+           'w':[0x00,0x1c,0x60,0x18,0x60,0x1c],
+           'W':[0x00,0x0f,0x70,0x0e,0x70,0x0f]}
 
-def fit_cols(ch, w, maxstretch=2.0):
-    """달무리 잉크를 [col1..col w-2]에 NN 가로확대로 맞춤. w<=3은 무확대."""
+ASCII_STRETCH=float(os.environ.get('KR_ASCII_STRETCH','1.0'))  # ★기본 1.0=확대끔(자연폭).
+# 사용자 지적(2026-07-15 '알파벳에서도 leftboost 꺼야한다'): NN 가로확대(구 2.0)가 세로획을
+# 컬럼복제로 두껍게 만들어 m/n/u가 뭉치고 n이 m처럼 보임 → 자연폭 유지로 획 얇고 또렷하게.
+def fit_cols(ch, w, maxstretch=None):
+    """달무리 잉크를 [col1..col w-2]에 NN 가로확대로 맞춤. w<=3은 무확대. maxstretch=1.0이면 확대끔."""
+    if maxstretch is None: maxstretch=ASCII_STRETCH
     if ch in PUNCT_FIX:
         c=list(PUNCT_FIX[ch]); return (c+[0]*w)[:w]
     if w==2:
@@ -86,7 +113,11 @@ def paint(code, ch):
     w,fl,off=rec(code)
     if w<=0 or off<=0:
         print('  [경고] %r code=%d rec 무효(w=%d off=%d)'%(ch,code,w,off)); return 0
-    cols=baseline_shift(fit_cols(ch,w), ch)
+    g=g7_native(ch) if ASCII_FONT=='galmuri7' else None
+    if g is not None:
+        cols=baseline_shift((g+[0]*w)[:w], ch)   # galmuri7 네이티브(col1) → row7 정렬
+    else:
+        cols=baseline_shift(fit_cols(ch,w), ch)  # dalmoori 폴백(galmuri7에 없는 글자/모드)
     ink=sum(bin(c).count('1') for c in cols)
     for x in range(w): raw[cmapbase+off+x]=cols[x]
     if ink<3: print('  [주의] %r code=%d w=%d ink=%d픽셀 — 육안확인 필요'%(ch,code,w,ink))

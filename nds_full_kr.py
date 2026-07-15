@@ -126,6 +126,9 @@ def _boost_left_tick(cols):
     if not rows: return cols
     # 곁가지(세로획 왼쪽 짧은획)만 위로 1px 확장; 세로획 자체(rows>=4연속)는 건드리지 않음
     if len(rows)>3: return cols   # 초성/받침 획이 겹친 컬럼이면 스킵
+    # ★ㅕ/ㅖ 두 곁가지 보호(2026-07-15 사용자 '명의 ㅕ가 ㅓ처럼 보임'): 곁가지가 비연속(gap 존재)
+    #   이면 위로 늘릴 때 두 곁가지가 붙어 ㅓ처럼 한 덩어리가 됨 → 스킵해 두 곁가지 유지.
+    if rows[-1]-rows[0]+1 != len(rows): return cols
     for ry in rows:
         if ry-1>=1: cols[lc]|=1<<(ry-1)
     return cols

@@ -141,10 +141,11 @@ translations.json / override의 값은 **평문 한국어 + 특수 토큰**이�
 # 2) (신규 음절이 생겼으면) 전체 리빌드로 폰트 재생성:
 py nds_full_kr.py            # kr_assign 재생성+글리프 페인트 → 정본(gtactw_jp_KR_149on.nds) 갱신
 py title_kr_patch.py gtactw_jp_KR_149on.nds
-py ascii_dalmoori.py         # ★필수: ASCII fit-to-advance 재페인트+수제글리프(w/W/v/V·0/8·i/l·괄호).
-                             #   nds_full_kr가 ASCII를 구방식(무확대)으로 되칠하므로 생략하면 회귀!
+py fix_ye_branches.py gtactw_jp_KR_149on.nds       # ㅕ/ㅖ 두 곁가지 리페인트(명의 ㅕ→ㅓ 오인 방지). 전체리빌드면 glyph_cols에 이미 반영돼 무변화(idempotent).
+py ascii_dalmoori.py         # ★필수: 영문=galmuri7(2026-07-16 전환). KR_ASCII_FONT=dalmoori로 구방식 복귀.
+                             #   nds_full_kr가 ASCII를 구방식(달무리 무확대)으로 되칠하므로 생략하면 회귀!
 py fix_ae_spacing.py gtactw_jp_KR_149on.nds        # ㅐ계열 모음이 자음에 붙은 음절(해·개·새 등) 자간 교정
-py fix_baseline_norm.py gtactw_jp_KR_149on.nds     # ㅗ/ㅡ 가로모음 음절(고·그·보 등 46자, 7px) 하단정렬 균일화(v1.2.5). idempotent.
+py fix_baseline_norm.py gtactw_jp_KR_149on.nds     # ㅗ/ㅡ 가로모음 음절(고·그·보 등 46자, 7px) fill 정규화(v1.2.6). idempotent.
 py fix_overlay_col0.py gtactw_jp_KR_149on.nds
 #    (신규 음절이 없으면 위 4줄 생략 가능 — 폰트 그대로)
 #    ※배너(미션 결과/사망)는 v1.2.2에서 영문 원판 문구로 전환(MISSION FAILED/PASSED/CANCELED/OVER, nds_slot_override

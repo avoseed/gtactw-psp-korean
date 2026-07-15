@@ -28,6 +28,7 @@ DPAD16=[0x01e0,0x01e0,0x01e0,0x01e0,0x1ffe,0x1ffe,0x1ffe,0x1ffe,0x01e0,0x01e0,0x
 CUSTOM_TITLE={'쉈':DPAD16}
 BIGFONT=_os.environ.get('KR_TITLE_BIGFONT','fonts/ext/Galmuri14.bdf') # 라벨 외 전부 Galmuri14(원본 크기)
 TIGHTEN=_os.environ.get('KR_TITLE_TIGHTEN','0')=='1'                  # ★rec.w(advance) 축소=PDA 크래시(2026-07-11 실증 [[ctw-recw-crash]]) → 기본 OFF. 절대 켜지 말것.
+HISHIFT=_os.environ.get('KR_HISHIFT','1')=='1'                        # ★planar 밀림 보정: 하단면(hi) 좌측1 pre-시프트(렌더가 +1px 오른쪽으로 그리는 것 상쇄). 기본 ON.
 LABEL_BASE=int(_os.environ.get('KR_LABEL_BASEROW','14'))              # ★Galmuri9 라벨 baseline. 라벨은 카러셀 전용경로라 14 유지(원래 정상).
 def _isbdf(fp): return fp.lower().endswith('.bdf')
 def rc(ch,px,fp,base=14):  # ★BDF는 정수 비트맵 baseline렌더(세로 일관, 샘플링 오차0). base=글리프 baseline행.
@@ -129,6 +130,12 @@ def main():
             while len(cols)>0 and len(cols)>13 and not cols[-1]: cols.pop()
             cols=cols[:13]                       # 잉크 col<=12 보장(다음슬롯 head 침범 방지)
         if isnarrow: cols=cols[:9]               # 그림자 가시영역(col>=9) 잉크 금지 보증(G9는 원래 <=8)
+        # ★planar 밀림 보정(2026-07-15): 렌더 엔진이 하단면(rows8-15)을 상단면보다 +1px 오른쪽으로 그림
+        #   (경고 헤더 실측: col9 세로획 상단 vs 하단 1px 어긋남, 저장 글리프는 정렬됨=렌더 동작).
+        #   hi 내용을 좌측 1px pre-시프트해 상쇄. lo 불변(글자 위치 유지). col0 hi 소실은 대개 여백이라 무해.
+        if HISHIFT and ch not in CUSTOM_TITLE:
+            cols=[(cols[x]&0xff)|((((cols[x+1]>>8)&0xff)<<8) if x+1<len(cols) else 0)
+                  for x in range(len(cols))]
         for x in range(min(STRIDE,len(cols))):
             v=cols[x]
             lo_i=b+x; hi_i=b+STRIDE+x

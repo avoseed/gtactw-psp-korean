@@ -195,12 +195,19 @@ def glyph_cols(ch, w=10):
     if TICK and m in _RIGHT_TICK: cols=_add_right_tick(cols,_RIGHT_TICK[m])
     if LEFTBOOST and m in _LEFT_MEDIALS: cols=_boost_left_tick(cols)
     # ★baseline 정규화(2026-07-15, 사용자 '대사폰트 크기 불균일'): ㅗ/ㅡ계열 가로모음 음절은
-    #   모음 가로줄이 row6에서 끝나 row7 비움=1px 짧아 다른 글자보다 위로 떠 보임(측정: 28/112자).
-    #   한글이고 하단행이 row6이면 전체를 1px 아래로 시프트해 baseline(row7)에 맞춤. ASCII/부호 제외.
+    #   모음 가로줄이 row6에서 끝나 row7 비움=1px 짧아 위로 떠 보임(측정 28/112자). fill 방식:
+    #   자음은 위(row0)에 두고 하단바를 row7로 내리며 세로획을 row6까지 연장해 셀을 채움
+    #   (shift-down은 상단 gap 유발=사용자 '보 위가 비어 작아보임' → 폐기). ASCII/부호 제외.
     if NORM_BASELINE and 0xAC00<=ord(ch)<=0xD7A3:
         rr=[y for y in range(8) if any((c>>y)&1 for c in cols)]
         if rr and max(rr)==6 and min(rr)==0:
-            cols=[((c<<1)&0xff) for c in cols]
+            out=[]
+            for c in cols:
+                nc=c
+                if (c>>6)&1: nc=(nc & ~(1<<6)) | (1<<7)   # 하단바 row6->row7
+                if (c>>5)&1: nc|=(1<<6)                     # 세로획(row5) 있으면 row6까지 연장
+                out.append(nc)
+            cols=out
     return cols
 
 def font_base(raw):

@@ -1,5 +1,9 @@
 # GTACTW 한글패치 변경 이력
 
+## v1.2.6 (2026-07-15)
+
+대사(메인)폰트 baseline 정규화 방식 개선: shift-down→fill. 사용자 지적 '보 위가 비어 작아보임'(shift-down이 상단 gap 유발) 해소. ㅗ/ㅡ 가로모음 음절 46자(고·그·보·도·로·소·오·으 등)의 자음은 위(row0) 유지, 하단바 row6→row7, 세로획 row6까지 연장해 셀을 채움. in-place 변환으로 ae 간격 등 타 후처리 보존(v1.2.5 shift-down이 오염시킨 master는 v1.2.4에서 메인폰트 이식 복원 후 재적용). verify_expand 5927/5927.
+
 ## v1.2.5 (2026-07-15)
 
 대사(메인)폰트 baseline 정규화: ㅗ/ㅡ 가로모음 음절(고·그·보·도·로·소·오·으 등 46자)이 모음 가로줄 row6에서 끝나 1px 짧아(7px) 다른 글자보다 위로 떠 보이던 불균일 해소. 한글 중 하단행 row6인 글자를 1px 아래로 시프트해 baseline(row7) 정렬(fix_baseline_norm.py, nds_full_kr.glyph_cols NORM_BASELINE도 반영). 실기 이메일 본문 확인. 사용자 '대사폰트 크기 불균일'(dalmoori 유지+개별 정규화 선택) 대응.

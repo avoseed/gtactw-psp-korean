@@ -1,5 +1,9 @@
 # GTACTW 한글패치 변경 이력
 
+## v1.2.7 (2026-07-16)
+
+영문·숫자 폰트를 galmuri7로 전환 + 한글 ㅕ/ㅖ 곁가지 수정. 영문 ASCII는 dalmoori(TTF→8px 축소) 특유의 m/n/u/v/w 뭉갬·굵기불균일을 galmuri7(8px 전용 픽셀폰트)로 교체해 또렷·균일화(한글은 dalmoori 유지, baseline 정합). 숫자도 galmuri7. 한글은 _boost_left_tick이 ㅕ/ㅖ 두 곁가지를 붙여 ㅓ처럼 보이던 것(명·여·병 등 57자)을 비연속 곁가지 스킵으로 수정. verify_expand 5927/5927, 선행색상 12슬롯 복원.
+
 ## v1.2.6 (2026-07-15)
 
 대사(메인)폰트 baseline 정규화 방식 개선: shift-down→fill. 사용자 지적 '보 위가 비어 작아보임'(shift-down이 상단 gap 유발) 해소. ㅗ/ㅡ 가로모음 음절 46자(고·그·보·도·로·소·오·으 등)의 자음은 위(row0) 유지, 하단바 row6→row7, 세로획 row6까지 연장해 셀을 채움. in-place 변환으로 ae 간격 등 타 후처리 보존(v1.2.5 shift-down이 오염시킨 master는 v1.2.4에서 메인폰트 이식 복원 후 재적용). verify_expand 5927/5927.

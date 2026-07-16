@@ -28,8 +28,10 @@ from nds_full_kr import glyph_cols, font_base, BIAS, _load_bdf
 #   galmuri7 네이티브 글리프를 col1 시작으로 배치 → baseline_shift가 row7 정렬(한글과 동일).
 #   KR_ASCII_FONT=dalmoori 로 두면 구 방식(dalmoori+PUNCT_FIX+fit-to-advance) 복귀 가능.
 ASCII_FONT=os.environ.get('KR_ASCII_FONT','galmuri7')
-# i/l/I는 galmuri7 얇은 1px가 실기 비가시라 galmuri7 대신 2px 볼드(PUNCT_FIX) 유지. 나머지만 galmuri7.
-KEEP_BOLD=set('ilI')
+# i/l/I/1은 galmuri7 세로 스템이 1px라 실기 비가시(1='LONG-WAIT' I소실과 동류, '10'의 1 비가시
+# 사용자 실기 제보 2026-07-16) → galmuri7 대신 2px 볼드(PUNCT_FIX) 유지. 나머지만 galmuri7.
+# (v/w/x/X/Y도 1px지만 대각선이라 가시적 → 제외.)
+KEEP_BOLD=set('ilI1')
 _G7=_load_bdf('fonts/ext/Galmuri7.bdf')
 def g7_native(ch):
     """galmuri7 BDF 글리프를 8행 셀에 네이티브 배치(baseline row6), col1 시작. 없으면 None."""
@@ -70,6 +72,7 @@ PUNCT_FIX={'!':[0x5f,0x5f],
            'i':[0x7a,0x7a],
            'l':[0x7f,0x7f],
            'I':[0x7f,0x7f],
+           '1':[0x42,0x7f,0x7c],
            '(':[0x00,0x3e,0x41,0x00],
            ')':[0x41,0x3e,0x00,0x00],
            'm':[0x00,0x7c,0x04,0x7c,0x04,0x78],

@@ -1,5 +1,9 @@
 # GTACTW 한글패치 변경 이력
 
+## v1.2.9 (2026-07-16)
+
+숫자 '1' 2px 볼드화(galmuri7 회귀 수정). galmuri7 '1'은 세로 스템이 1px라 실기 비가시 → '10'의 1이 안 보임(사용자 실기 제보). i/l/I와 동류라 KEEP_BOLD에 '1' 추가, 플래그+2px스템+베이스세리프 볼드 글리프. v/w/x/X/Y는 대각선이라 1px여도 가시적이므로 제외. verify 5927/5927.
+
 ## v1.2.8 (2026-07-16)
 
 영문 i·l·I 2px 볼드 복원(galmuri7 회귀 수정). galmuri7 전환 후 얇은 1px i/l/I가 실기 비가시 → 'LONG-WAIT'가 'LONG-WAT'로 대문자 I 소실(사용자 실기 제보). 대문자 I는 단어 중간에서 small-caps로 소문자 i 슬롯(#100)에 렌더되므로 i 볼드가 핵심. i/l/I만 galmuri7 대신 PUNCT_FIX 2px 볼드 유지(KEEP_BOLD), 나머지 ASCII는 galmuri7 유지. verify_expand 5927/5927.

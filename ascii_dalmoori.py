@@ -28,6 +28,8 @@ from nds_full_kr import glyph_cols, font_base, BIAS, _load_bdf
 #   galmuri7 네이티브 글리프를 col1 시작으로 배치 → baseline_shift가 row7 정렬(한글과 동일).
 #   KR_ASCII_FONT=dalmoori 로 두면 구 방식(dalmoori+PUNCT_FIX+fit-to-advance) 복귀 가능.
 ASCII_FONT=os.environ.get('KR_ASCII_FONT','galmuri7')
+# i/l/I는 galmuri7 얇은 1px가 실기 비가시라 galmuri7 대신 2px 볼드(PUNCT_FIX) 유지. 나머지만 galmuri7.
+KEEP_BOLD=set('ilI')
 _G7=_load_bdf('fonts/ext/Galmuri7.bdf')
 def g7_native(ch):
     """galmuri7 BDF 글리프를 8행 셀에 네이티브 배치(baseline row6), col1 시작. 없으면 None."""
@@ -50,8 +52,11 @@ def rec(idx): return struct.unpack_from('<BBH',raw,cmapbase+idx*4)
 # 수제보정: '!'=w2 자동변환이 실기 비가시(2026-07-07) → 2px 세로줄+점
 # '0'/'8': 달무리 0=3px dotted-zero(중앙점), 8=좁은허리 → NN확대시 0↔8 혼동(실기 통계 확인).
 #   5px 수제 아웃라인으로 교체(rows0-6): 0=중앙 비움, 8=중앙 가로대.
-# 'i'/'l': 달무리 1px 스템이 실기 비가시 수준(2026-07-12 사용자 '라디오 영문 l·i 가늘어').
+# 'i'/'l'/'I': 달무리 1px 스템이 실기 비가시 수준(2026-07-12 사용자 '라디오 영문 l·i 가늘어').
 #   JP 원본은 2px 설계(양 컬럼 잉크·무갭 허용) → 동일하게 2px 볼드화.
+#   ★galmuri7 전환(2026-07-16) 후에도 이 3자는 galmuri7의 얇은 1px라 실기 비가시 → 'LONG-WAIT'가
+#   'LONG-WAT'로 I 소실(사용자 실기 제보). 그래서 i/l/I는 galmuri7 대신 이 2px 볼드 유지(KEEP_BOLD).
+#   (대문자 I는 단어 중간이면 small-caps로 소문자 'i' 슬롯#100에 렌더되므로 'i' 볼드가 핵심.)
 # '('/')' : 달무리 잉크가 col3(w-1)에 걸려 일부 렌더러에서 우측 잘림 + '(' 왜소(2026-07-12
 #   사용자 지적) → 3px 수제(잉크 col0~2 한정 = w-1 클립세이프). rows0-6 기준(하강은 baseline_shift).
 # 'm'/'w'/'W'/'v'/'V': 달무리 원본이 3px뿐이라 NN확대시 중앙 획 소실/뭉갬 → m 판독난, w=u 동형
@@ -64,6 +69,7 @@ PUNCT_FIX={'!':[0x5f,0x5f],
            '8':[0x00,0x36,0x49,0x49,0x49,0x36,0x00],
            'i':[0x7a,0x7a],
            'l':[0x7f,0x7f],
+           'I':[0x7f,0x7f],
            '(':[0x00,0x3e,0x41,0x00],
            ')':[0x41,0x3e,0x00,0x00],
            'm':[0x00,0x7c,0x04,0x7c,0x04,0x78],
@@ -113,7 +119,7 @@ def paint(code, ch):
     w,fl,off=rec(code)
     if w<=0 or off<=0:
         print('  [경고] %r code=%d rec 무효(w=%d off=%d)'%(ch,code,w,off)); return 0
-    g=g7_native(ch) if ASCII_FONT=='galmuri7' else None
+    g=g7_native(ch) if (ASCII_FONT=='galmuri7' and ch not in KEEP_BOLD) else None
     if g is not None:
         cols=baseline_shift((g+[0]*w)[:w], ch)   # galmuri7 네이티브(col1) → row7 정렬
     else:

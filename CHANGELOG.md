@@ -1,5 +1,9 @@
 # GTACTW 한글패치 변경 이력
 
+## v1.2.8 (2026-07-16)
+
+영문 i·l·I 2px 볼드 복원(galmuri7 회귀 수정). galmuri7 전환 후 얇은 1px i/l/I가 실기 비가시 → 'LONG-WAIT'가 'LONG-WAT'로 대문자 I 소실(사용자 실기 제보). 대문자 I는 단어 중간에서 small-caps로 소문자 i 슬롯(#100)에 렌더되므로 i 볼드가 핵심. i/l/I만 galmuri7 대신 PUNCT_FIX 2px 볼드 유지(KEEP_BOLD), 나머지 ASCII는 galmuri7 유지. verify_expand 5927/5927.
+
 ## v1.2.7 (2026-07-16)
 
 영문·숫자 폰트를 galmuri7로 전환 + 한글 ㅕ/ㅖ 곁가지 수정. 영문 ASCII는 dalmoori(TTF→8px 축소) 특유의 m/n/u/v/w 뭉갬·굵기불균일을 galmuri7(8px 전용 픽셀폰트)로 교체해 또렷·균일화(한글은 dalmoori 유지, baseline 정합). 숫자도 galmuri7. 한글은 _boost_left_tick이 ㅕ/ㅖ 두 곁가지를 붙여 ㅓ처럼 보이던 것(명·여·병 등 57자)을 비연속 곁가지 스킵으로 수정. verify_expand 5927/5927, 선행색상 12슬롯 복원.

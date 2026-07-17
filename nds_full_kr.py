@@ -473,8 +473,15 @@ def main():
             painted_offs.add(rec(idx)[2])
         for ch,idx in assign.items():
             w,fl,off=rec(idx)
-            cols=glyph_cols(ch,w)
-            if not cols[w-1]: cols=[0]+cols[:w-1]   # ①우측 1px 시프트(col0 비움; 마지막열 잉크시 보존)
+            # ★2026-07-17 실기제보(빼→빠, 패→파, 찰→칠 + 글자 아래 막대):
+            #   렌더러는 슬롯의 **마지막 열을 그리지 않는다**(타이틀폰트 planar가 2면×(w-1)B로
+            #   패킹된 것과 같은 규약). ASCII는 잉크가 col w-2까지라 무사했으나, 한글은 w=10을
+            #   꽉 채워 ㅐ의 두번째 세로획(col9)·ㅏ의 짧은획이 잘려 나갔다.
+            #   → 글리프를 w-1 폭으로 렌더하고 마지막 열은 항상 0으로 남긴다(자간 1px 손해).
+            cols=(list(glyph_cols(ch,w-1))+[0]*w)[:w]
+            cols[w-1]=0
+            if not cols[w-2]:                        # 좌측 여백(우측 1px 시프트) — 마지막열은 계속 0
+                cols=[0]+cols[:w-1]
             for x in range(w): raw[cmapbase+off+x]=cols[x]
             if (off+w) not in painted_offs:         # ②원본 이웃의 첫 바이트 제로화
                 raw[cmapbase+off+w]=0
@@ -482,12 +489,11 @@ def main():
         # ASCII/문장부호도 선택폰트로 재렌더. 원본 부호(?등)는 하단점이 2차렌더영역에 있어
         # 점제거 패치에 잘림 → 선택폰트(상단8px내 완결)로 바꿔 해결 + 일관성.
         if os.environ.get('KR_ASCII','1')=='1':
-            au=set()
-            for ji,info in cmap.items():
-                if ji not in tr: continue
-                for si in range(int(info['nstr'])):
-                    for typ,val in tokenize(tstr(ji,info,si)):
-                        if typ=='ch' and 0x21<=ord(val)<0x7f and val!=' ': au.add(val)
+            # ASCII는 슬롯이 고정이고 오염 위험이 없으므로 전량 페인트한다.
+            # (과거엔 '번역문에 등장한 ASCII'만 모았다. 실측 결과 그래도 62자 전부 칠해지긴 했으나,
+            #  번역 문구가 바뀌면 특정 글자가 JP 폰트로 남을 수 있는 구조라 조건을 없앴다.
+            #  ※rec의 flag는 '페인트 여부'가 아니라 원본 폰트 속성이다 — 판정에 쓰지 말 것.)
+            au=set(chr(c) for c in range(0x21,0x7f))
             na=0
             # 구두점 수제보정: dalmoori 자동변환이 약한 글리프(2026-07-07 사용자 '! 안보임').
             # '!'=w2: 자동변환 [0,95](1px 세로줄, 실기 비가시) → [95,95] 2px 세로줄+점.

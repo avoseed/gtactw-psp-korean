@@ -26,7 +26,7 @@ def main():
     fa = font_base(raw); cb = fa + BIAS
     a = json.load(open('kr_assign.json', encoding='utf-8'))
     def mrec(i): return struct.unpack_from('<BBH', raw, cb + i * 4)
-    fixed = []
+    fixed = []; skipped = []
     for ch, code in a.items():
         if not (0xAC00 <= ord(ch) <= 0xD7A3):   # 완성형 한글만
             continue
@@ -42,13 +42,20 @@ def main():
                     break
                 if any(cols[j] for j in range(i + 3, w)):  # 우측 잉크(받침 등) → 스킵
                     break
+                # ★2026-07-17: 렌더러는 슬롯의 마지막 열을 그리지 않는다(nds_full_kr §474 참조).
+                #   우측 시프트가 잉크를 col w-1로 밀면 그 획이 통째로 잘린다(실기: 패→파, 빼→빠).
+                #   → 마지막 열을 침범하는 시프트는 하지 않는다(자간보다 획 보존이 우선).
                 new = cols[:i] + [0] + cols[i:w - 1]       # 모음 우측 1px 시프트
+                if new[w - 1]:
+                    skipped.append(ch)
+                    break
                 for x in range(w):
                     raw[cb + off + x] = new[x]
                 fixed.append(ch)
                 break
     open(rom, 'wb').write(bytes(raw))
     print('ㅐ계열 자간 교정 %d자: %s → %s' % (len(fixed), ''.join(fixed), rom))
+    if skipped: print('  (끝열 침범이라 시프트 생략 %d자: %s — 획 보존 우선)' % (len(skipped), ''.join(skipped)))
 
 if __name__ == '__main__':
     main()

@@ -39,8 +39,12 @@ def _isbdf(fp): return fp.lower().endswith('.bdf')
 def rc(ch,px,fp,base=14):  # ★BDF는 정수 비트맵 baseline렌더(세로 일관, 샘플링 오차0). base=글리프 baseline행.
     return render_cell_bdf_baseline(fp,ch,BASE=base) if _isbdf(fp) else render_cell_pixfont(fp,ch,px)
 
-TCB=0x7a3200; N=604; C0=0x4023; XSHIFT=3
-GLYPH_LO=TCB+N*4; GLYPH_HI=0x7a7f60  # rec테이블(604엔트리) 바로 뒤부터 글리프영역
+TCB=0x7a3200; N=604; C0=0x4023; XSHIFT=3   # ★기본값. main()에서 ROM 실측으로 덮어씀(아래).
+GLYPH_LO=TCB+N*4; GLYPH_HI=0x7a7f60  # rec테이블 바로 뒤부터 글리프영역(느슨한 하한: 실제로는 recB 시작)
+# ★2026-07-17: 컨테이너 #663을 expand_titlefont.py로 확장하면 game.pak 끝으로 재배치되고
+#   글리프수(헤더 u16@2)도 늘어남 → TCB/N/GLYPH_HI를 ROM에서 동적 조회(titlefont_loc).
+#   미확장 ROM이면 기존 값(0x7a3200/604)과 동일하게 나오므로 무해.
+from titlefont_loc import locate as _tf_locate
 MAXW=13  # 잉크폭 상한(인접 슬롯 간섭바이트=빈컬럼). 12는 전 글자 과축소로 품질저하 → 13 유지.
          # '이' 위 잔점·연락처 점은 라벨렌더러 2차렌더 그림자(off+stride 읽기)로, MAXW로는 미해결.
 STRIDE=15  # ★저장/렌더 스트라이드 = 전 슬롯 고정 15(2026-07-07 확정): w16=15(w-1처럼 보였던 우연),
@@ -56,8 +60,13 @@ def main():
     assign=json.load(open('kr_assign.json',encoding='utf-8'))
     # ★title_syllables.txt는 실제 타이틀텍스트를 다 못담아 받/함/확 등 115자 누락 → 미페인트 깨짐(2026-07-11 받은편지함).
     #   범위내(slot 0..N-1) 배정된 모든 타이틀 한글을 자동수집해 전수 페인트(슬롯충돌 없음 확인). 미사용 슬롯은 무해.
-    tchars=[ch for ch,c in assign.items() if c>=0x4000 and 0<=(c-C0)<N and 0xAC00<=ord(ch)<=0xD7A3]
     raw=bytearray(open(rom,'rb').read())
+    global TCB,N,GLYPH_LO,GLYPH_HI
+    TCB,N,_sz,_hN=_tf_locate(raw)
+    GLYPH_LO=TCB+N*4; GLYPH_HI=TCB+_sz
+    print('title폰트 컨테이너: TCB=0x%x 헤더N=%d (파이프라인N=%d) size=0x%x → GLYPH[0x%x..0x%x)'
+          %(TCB,_hN,N,_sz,GLYPH_LO,GLYPH_HI))
+    tchars=[ch for ch,c in assign.items() if c>=0x4000 and 0<=(c-C0)<N and 0xAC00<=ord(ch)<=0xD7A3]
     # ★w15 슬롯(45개)은 할당간격 28B(=2*14) < 쓰기창 30B(stride15) → 이웃과 2B 겹침.
     #   이전슬롯 창 tail = 우리 글자 col0-1 → 그림자렌더가 글자 왼쪽에 파편("받은편지함"의
     #   받 앞 쉼표꼴, 2026-07-12 사용자 스크린샷·바이트대조 실증). 대책: (a)겹침 피해자

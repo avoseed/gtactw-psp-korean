@@ -298,16 +298,27 @@ def main():
         return tr[ji].get(str(jsi),'')
 
     # --- 전역 음절 수집(제어코드/ASCII 제외한 모든 문자) ---
+    # ★2026-07-17 버그수정: 여기서 tstr()만 쓰면 **NDS 간결본(tr_nds)** 기준으로만 음절을 모은다.
+    #   그런데 repack_expand_final(build_full)은 컨테이너를 **full 번역(tr)**으로 재인코딩한다
+    #   → full에만 있는 음절이 assign에 없어 enc_string이 **공백(0x20)으로 떨궈** 글자가 통째로 실종.
+    #   (실제: 찹/꽁/딤/꿔/촬/삿/낳 등 48자 → "게이지가 찹니다"→"게이지가  니다")
+    #   여태 안 터진 건 v1.2.8~12가 폰트 미변경(repack만)이라 옛 kr_assign(1187자)이 우연히 커버했기 때문.
+    #   → 간결본과 full **양쪽 합집합**으로 수집해야 어느 쪽이 ROM에 실려도 안전.
+    def tstr_full(ji,info,si):   # repack_expand_final.tstr 과 동일 의미
+        if ji in slot_override and str(si) in slot_override[ji]: return slot_override[ji][str(si)]
+        sm=info.get('strmap'); jsi=str(sm.get(str(si),si)) if sm else str(si)
+        return tr[ji].get(jsi,'')
     syset=[]; seen=set()
     for ji,info in cmap.items():
         if ji not in tr: continue
         nstr=int(info['nstr'])
         for si in range(nstr):
-            for typ,val in tokenize(tstr(ji,info,si)):
-                if typ!='ch': continue
-                o=ord(val)
-                if val=='\n' or (0x20<=o<0x7f): continue
-                if val not in seen: seen.add(val); syset.append(val)
+            for src in (tstr(ji,info,si), tstr_full(ji,info,si)):
+                for typ,val in tokenize(src):
+                    if typ!='ch': continue
+                    o=ord(val)
+                    if val=='\n' or (0x20<=o<0x7f): continue
+                    if val not in seen: seen.add(val); syset.append(val)
     # 타이틀폰트(604슬롯 한계) 우선 음절: 코드가 0x4023+604 안에 오도록 pool 앞쪽 배정
     if os.path.exists('title_syllables.txt'):
         pri=[ch for ch in open('title_syllables.txt',encoding='utf-8').read() if not ch.isspace()]

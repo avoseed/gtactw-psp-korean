@@ -329,6 +329,7 @@ def main():
     print('global syllables:',len(syset))
 
     # --- 배정 풀: width10 rec-index >=0x80, 제어/마커 제외 ---
+    HEADER_SYL=os.environ.get('KR_SHADOW_CHARS','주의경고')  # title_kr_patch의 HEADERCHARS와 동일해야 함
     reserved=set(range(0,0x80)) | {0xff00&0x3fff, 0xff0c&0x3fff}
     pool=[]
     for idx in range(n_recs):
@@ -370,9 +371,11 @@ def main():
         # 그림자로 그림. title_kr_patch는 이전 슬롯이 '미배정'이면 클리어(그림자0)하나, 배정글자면
         # 생략→그 글자 조각이 새어나옴. → 노이즈 지적 글자(라벨 실표시)의 이전 title슬롯을 비운다:
         # 이전 글자를 여분 유효슬롯으로 이주 → 이전슬롯 미배정 → title_kr_patch가 클리어 → 그림자 없음.
-        PROBLEM=set('이메일연락처멀티플레어옵션통계브핑라디오지도기록')  # 카러셀 라벨 실표시 음절
+        PROBLEM=set('이메일연락처멀티플레어옵션통계브핑라디오지도기록'+HEADER_SYL)  # 카러셀 라벨 실표시 음절
         # 사용자 지적 우선순위(여분 슬롯이 유한하므로 핵심 글자부터 그림자방지)
-        PRIO=[c for c in '이어록락기연처멀티플레메일옵션브리핑라디오지도통계' if c in assign]
+        # ★2026-07-17: 대화상자 헤더 글자도 그림자방지 대상(이웃 슬롯 비우기). 안 넣으면
+        #   2차렌더가 이웃 글리프를 헤더 아래 그림자로 그려 깨짐('경고' 실기 확정).
+        PRIO=[c for c in HEADER_SYL+'이어록락기연처멀티플레메일옵션브리핑라디오지도통계' if c in assign]
         PRIO+=[c for c in PROBLEM if c in assign and c not in PRIO]
         assigned=set(assign.values())
         valididx=set(c&0x3fff for c in valid)

@@ -351,8 +351,20 @@ def main():
         for k,ch in enumerate(tchars): assign[ch]=vall[k]
         used=set(vall[:len(tchars)])
         remaining=[idx for idx in pool if idx not in used]
+        # ★2026-07-17 근본수정: 비-타이틀 글자는 **타이틀 슬롯 범위 위쪽 idx**를 먼저 준다.
+        #   title_kr_patch는 slot<N인 배정 한글을 전부 title에 페인트한다. remaining이 오름차순이면
+        #   비-타이틀 글자가 저슬롯(원본 한자가 이웃)에 앉아 → 원본 글리프를 덮고 2차렌더 그림자
+        #   파편을 뒤집어써 깨진다('받' slot178 → "받은편지함" 깨짐, A/B 실증).
+        #   idx > max(valid idx) 이면 slot >= N → title_kr_patch가 건드리지 않음 = 완전 차단.
+        maxv=max(c&0x3fff for c in valid)
+        hi=[i for i in remaining if i>maxv]; lo=[i for i in remaining if i<=maxv]
+        remaining=hi+lo   # 부족하면 lo로 폴백(그때만 저슬롯 사용)
         rest=[ch for ch in syset if ch not in assign]
         assert len(rest)<=len(remaining),'rest overflow'
+        if len(rest)>len(hi):
+            print('  ⚠비-타이틀 %d자 중 %d자가 타이틀범위 저슬롯 사용(그림자 위험)'%(len(rest),len(rest)-len(hi)))
+        else:
+            print('  비-타이틀 %d자 전부 타이틀범위 밖(idx>%d) 배정 → 저슬롯 오염 0'%(len(rest),maxv))
         for k,ch in enumerate(rest): assign[ch]=remaining[k]
         # ★그림자 제거(2026-07-08 사용자 '이/연락처 노이즈'): 타이틀 2차렌더는 이전 슬롯 데이터를
         # 그림자로 그림. title_kr_patch는 이전 슬롯이 '미배정'이면 클리어(그림자0)하나, 배정글자면

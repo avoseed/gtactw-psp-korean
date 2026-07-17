@@ -392,26 +392,49 @@ def main():
                         assign[nch]=ni; assigned.discard(nidx); assigned.add(ni)
                         idx2ch.pop(nidx,None); idx2ch[ni]=nch; moved.append('%s%+d'%(ch,d))
         print('타이틀 음절 직접배정: %d개(유효 %d), 그림자방지 이주 %d: %s'%(len(tchars),len(vall),len(moved),','.join(moved)))
-        # ★2026-07-17: 라벨-라벨 인접 제거. title_kr_patch는 "다음 슬롯이 라벨 글자"면
-        #   그 글자를 narrow(Galmuri9=작게) 렌더한다 → 라벨끼리 붙으면 앞 글자만 작아짐
-        #   ('통계'의 '계'만 작음, 사용자 실기 지적). v1.2.12는 우연히 인접 0쌍이었음.
-        #   뒤 글자를 여분 유효슬롯으로 이주시켜 인접을 끊는다(여분 부족하면 그대로 둠).
+        # ★★2026-07-17 사전조치: 이 폰트의 함정 2종을 **불변식으로 강제**한다.
+        #   (1) narrow: title_kr_patch는 "다음 슬롯이 라벨 글자"인 글자를 Galmuri9(작게) 렌더
+        #       → 라벨 앞 글자가 제멋대로 작아짐('통계'의 '계'만 작음).
+        #   (2) 그림자: 2차렌더가 이웃 슬롯 글리프를 그림자로 그림(헤더 '경고' 깨짐).
+        #   둘 다 **"보호글자(라벨+헤더)의 이웃 슬롯을 비우면"** 동시에 소멸한다
+        #   (title_kr_patch는 이웃이 미배정이면 clear → 그림자원 0, narrow 조건 불성립).
+        #   → 보호글자 slot±1을 '금지구역'으로 두고, 거기 있는 글자를 금지구역 밖 빈슬롯으로 이주.
         _LAB=set(os.environ.get('KR_LABEL_CHARS','멀티플레이어연락처브리핑옵션통계이메일켬끔차고게호스트배저정보네트워크선택무선'))
-        _tot=0
-        for _ in range(8):
+        _PROT=_LAB | set(HEADER_SYL)
+        # 0단계: 보호글자끼리 인접하면(둘 다 이웃을 못 비움) 뒤쪽을 먼저 떼어놓는다.
+        for _ in range(10):
             _i2c={v:k for k,v in assign.items()}; _asg=set(assign.values())
-            _emp=[i for i in sorted(valididx) if i not in _asg]
-            _pairs=[(v,_i2c[v+1]) for ch,v in assign.items()
-                    if ch in _LAB and (v+1) in _asg and _i2c.get(v+1) in _LAB]
-            if not _pairs or not _emp: break
-            _n=0
-            for _v,_nch in _pairs:
-                if not _emp: break
-                if assign.get(_nch)!=_v+1: continue
-                assign[_nch]=_emp.pop(); _n+=1
-            _tot+=_n
-            if _n==0: break
-        print('라벨-라벨 인접 제거 이주: %d개'%_tot)
+            _pp=[_i2c[v+1] for ch,v in assign.items()
+                 if ch in _PROT and (v+1) in _i2c and _i2c[v+1] in _PROT]
+            _pp=list(dict.fromkeys(_pp))
+            if not _pp: break
+            _ps={v for c,v in assign.items() if c in _PROT}
+            _fb={v+d for v in _ps for d in (-1,+1)}
+            _sp=[i for i in sorted(valididx) if i not in _asg and i not in _fb and i not in _ps]
+            if not _sp: break
+            _k=0
+            for c in _pp:
+                if not _sp: break
+                assign[c]=_sp.pop(0); _k+=1
+            if _k==0: break
+        _protslots={v for ch,v in assign.items() if ch in _PROT}
+        _forbid={v+d for v in _protslots for d in (-1,+1)} - _protslots
+        _i2c={v:k for k,v in assign.items()}
+        _vict=[_i2c[v] for v in sorted(_forbid) if v in _i2c]
+        _asg=set(assign.values())
+        _safe=[i for i in sorted(valididx) if i not in _asg and i not in _forbid and i not in _protslots]
+        _n=0
+        for ch in _vict:
+            if not _safe: break
+            assign[ch]=_safe.pop(0); _n+=1
+        # 검증
+        _i2c={v:k for k,v in assign.items()}
+        _narrow=[_i2c[v] for v in _i2c if (v+1) in _i2c and _i2c[v+1] in _LAB]
+        _shadow=[ch for ch,v in assign.items() if ch in _PROT and ((v-1) in _i2c or (v+1) in _i2c)]
+        print('사전조치: 보호글자 %d자, 금지구역 %d슬롯, 이주 %d/%d (안전빈슬롯 잔여 %d)'
+              %(len(_protslots),len(_forbid),_n,len(_vict),len(_safe)))
+        print('  → ★narrow(작게)될 글자 %d개 %s / ★이웃있는 보호글자 %d개 %s'
+              %(len(_narrow),''.join(_narrow[:12]),len(_shadow),''.join(_shadow[:12])))
     else:
         assign={ch:pool[k] for k,ch in enumerate(syset)}
     # 타이틀폰트 미러링용 배정표 내보내기(ch -> 코드 0x4000|idx)

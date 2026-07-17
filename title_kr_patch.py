@@ -34,7 +34,8 @@ HISHIFT=_os.environ.get('KR_HISHIFT','0')=='1'                        # ★plana
 # (사용자 실기 제보, 오프라인 글리프 디코드로 확정). 대화상자 vs 캐러셀이 같은 글리프를 반대로
 # 기대하는 근본 충돌 → 글리프 데이터로는 둘 다 불가. 캐러셀이 훨씬 자주·크게 보여 OFF 우선.
 # 둘 다 완벽히는 렌더 코드(ARM) 패치 필요(멜론 GDB stub 실행제어 버그로 보류, no$gba 협업 예정).
-HEADERCHARS=set(_os.environ.get('KR_HEADER_CHARS','주의경고'))  # ★대화상자 헤더 글자=BIGFONT(Galmuri14). '주의'만 있어 Wi-Fi 헤더 '경고'가 라벨폰트로 그려져 깨짐(2026-07-17).
+HEADERCHARS=set(_os.environ.get('KR_HEADER_CHARS','주의경'))  # ★대화상자 헤더 글자=BIGFONT(Galmuri14). '주의'만 있어 Wi-Fi 헤더 '경고'가 라벨폰트로 그려져 깨짐(2026-07-17).
+MARGINCHARS=set(_os.environ.get('KR_MARGIN_CHARS','고'))  # ★왼쪽 2컬럼 여백 강제. v1.2.12에선 직전슬롯이 w15라 우연히 margin=2를 받아 정상이었음(w15 슬롯 제거 후 재현 필요).
 LABEL_BASE=int(_os.environ.get('KR_LABEL_BASEROW','14'))              # ★Galmuri9 라벨 baseline. 라벨은 카러셀 전용경로라 14 유지(원래 정상).
 def _isbdf(fp): return fp.lower().endswith('.bdf')
 def rc(ch,px,fp,base=14):  # ★BDF는 정수 비트맵 baseline렌더(세로 일관, 샘플링 오차0). base=글리프 baseline행.
@@ -139,7 +140,7 @@ def main():
         for p in range(ob,b):                    # 구원점(off-3)이 신원점(off)보다 앞이면 잔여 클리어
             if GLYPH_LO<=p<GLYPH_HI: raw[p]=0
         # ★겹침 피해자(w15 자신 or 직전이 w15)는 왼쪽 2컬럼 여백 → 이전창 tail=0 → 파편소멸.
-        margin=2 if (w<16 or prev_w15(slot)) else 0
+        margin=2 if (w<16 or prev_w15(slot) or ch in MARGINCHARS) else 0
         if margin:
             cols=[0]*margin+list(cols)
             while len(cols)>0 and len(cols)>13 and not cols[-1]: cols.pop()

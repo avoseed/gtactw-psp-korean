@@ -94,10 +94,16 @@ for k in range(N):
     bw, bfl, boff = B(k)
     struct.pack_into('<BBH', buf, nRECB + k*4, bw, bfl, boff + BDELTA)
 print('      B off 보정 = SHIFT(%d) - EXTRA*4(%d) = +%d' % (SHIFT, EXTRA*4, BDELTA))
+# ★신규 B: 기존 엔트리의 실측 관계를 그대로 따른다.
+#   실측: recB_start + B.off = A.off + BD  (BD 최빈=19). B.off=A.off-recB_start 로 넣으면
+#   BD=0이 되어 '고'처럼 신규슬롯 글자가 깨짐(실기 확정) → 같은 폭(w16) 엔트리의 최빈 BD 사용.
+from collections import Counter as _C
+BD = _C((RECB + B(k)[2]) - A(k)[2] for k in range(N) if A(k)[0] == NEWGLYPH_W).most_common(1)[0][0]
+print('      신규 B 델타 BD = %d (기존 w%d 엔트리 최빈: recB_start+B.off = A.off + BD)' % (BD, NEWGLYPH_W))
 for j in range(EXTRA):
     aoff = nNEW_LO + j*NEWGLYPH_SZ
     struct.pack_into('<BBH', buf, nRECA + (N+j)*4, NEWGLYPH_W, 2, aoff)
-    struct.pack_into('<BBH', buf, nRECB + (N+j)*4, NEWGLYPH_W, 2, aoff - nRECB)
+    struct.pack_into('<BBH', buf, nRECB + (N+j)*4, NEWGLYPH_W, 2, aoff + BD - nRECB)
 # 미규명 124B + 글리프 이동
 buf[nMYST:nMYST+MYST_LEN] = raw[C+MYST:C+MYST+MYST_LEN]
 buf[nGLYPH_LO:nGLYPH_LO+GLYPH_LEN] = raw[C+GLYPH_LO:C+GLYPH_LO+GLYPH_LEN]

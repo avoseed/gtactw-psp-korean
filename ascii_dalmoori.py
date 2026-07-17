@@ -31,7 +31,10 @@ ASCII_FONT=os.environ.get('KR_ASCII_FONT','galmuri7')
 # i/l/I/1은 galmuri7 세로 스템이 1px라 실기 비가시(1='LONG-WAIT' I소실과 동류, '10'의 1 비가시
 # 사용자 실기 제보 2026-07-16) → galmuri7 대신 2px 볼드(PUNCT_FIX) 유지. 나머지만 galmuri7.
 # (v/w/x/X/Y도 1px지만 대각선이라 가시적 → 제외.)
-KEEP_BOLD=set('ilI1')
+# ★2026-07-17 v1.2.26: '!' 추가. galmuri7의 '!'는 1px 세로스템이라 i/l/I/1과 동일하게 실기
+#   비가시(사용자 '느낌표 점처럼 보임'). galmuri7 전환(2026-07-16) 전엔 PUNCT_FIX 2px 볼드였는데
+#   KEEP_BOLD에서 빠지며 조용히 퇴행함 → 복원.
+KEEP_BOLD=set('ilI1!')
 _G7=_load_bdf('fonts/ext/Galmuri7.bdf')
 def g7_native(ch):
     """galmuri7 BDF 글리프를 8행 셀에 네이티브 배치(baseline row6), col1 시작. 없으면 None."""

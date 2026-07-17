@@ -148,7 +148,10 @@ def main():
         for p in range(ob,b):                    # 구원점(off-3)이 신원점(off)보다 앞이면 잔여 클리어
             if GLYPH_LO<=p<GLYPH_HI: raw[p]=0
         # ★겹침 피해자(w15 자신 or 직전이 w15)는 왼쪽 2컬럼 여백 → 이전창 tail=0 → 파편소멸.
-        margin=2 if (w<16 or prev_w15(slot) or ch in MARGINCHARS) else 0
+        # ★2026-07-17 v1.2.26: 헤더(isbig)는 margin 제외. margin=2가 Galmuri14 헤더 글자의 오른쪽
+        #   세로획(의·경의 ㅣ, col11)을 col13으로 밀고 cols[:13]에서 잘라 '의'→'으'로 깨짐(실기 '주)').
+        #   헤더는 대화상자 전용 렌더경로라 이웃 그림자 대상이 아님(이웃은 사전조치로 이미 비움).
+        margin=2 if (not isbig and (w<16 or prev_w15(slot) or ch in MARGINCHARS)) else 0
         if margin:
             cols=[0]*margin+list(cols)
             while len(cols)>0 and len(cols)>13 and not cols[-1]: cols.pop()

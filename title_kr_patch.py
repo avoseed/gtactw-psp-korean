@@ -34,6 +34,7 @@ HISHIFT=_os.environ.get('KR_HISHIFT','0')=='1'                        # ★plana
 # (사용자 실기 제보, 오프라인 글리프 디코드로 확정). 대화상자 vs 캐러셀이 같은 글리프를 반대로
 # 기대하는 근본 충돌 → 글리프 데이터로는 둘 다 불가. 캐러셀이 훨씬 자주·크게 보여 OFF 우선.
 # 둘 다 완벽히는 렌더 코드(ARM) 패치 필요(멜론 GDB stub 실행제어 버그로 보류, no$gba 협업 예정).
+HEADERCHARS=set(_os.environ.get('KR_HEADER_CHARS','주의경고'))  # ★대화상자 헤더 글자=BIGFONT(Galmuri14). '주의'만 있어 Wi-Fi 헤더 '경고'가 라벨폰트로 그려져 깨짐(2026-07-17).
 LABEL_BASE=int(_os.environ.get('KR_LABEL_BASEROW','14'))              # ★Galmuri9 라벨 baseline. 라벨은 카러셀 전용경로라 14 유지(원래 정상).
 def _isbdf(fp): return fp.lower().endswith('.bdf')
 def rc(ch,px,fp,base=14):  # ★BDF는 정수 비트맵 baseline렌더(세로 일관, 샘플링 오차0). base=글리프 baseline행.
@@ -102,7 +103,7 @@ def main():
         w,fl,off=struct.unpack_from('<BBH',raw,TCB+slot*4)
         ob=TCB+off-xshift(w)                     # 원본 페인트 원점(유효성/구잔여 클리어용)
         if not(2<=w<=40) or ob<GLYPH_LO or ob+2*STRIDE>GLYPH_HI: print('%s 무효슬롯%d'%(ch,slot)); continue
-        isbig=ch in set('주의')                   # 주의 헤더만 Galmuri14
+        isbig=ch in HEADERCHARS                   # 주의 헤더만 Galmuri14
         isnarrow=(slot in narrow_slots) and not isbig
         # ★narrow는 G9 네이티브(잉크<=col8, 그림자존 밖). G11 NN압축은 '일'→'을' 오독 유발(실기).
         fp=BIGFONT if isbig else ('fonts/ext/Galmuri9.bdf' if isnarrow else FONTPATH)

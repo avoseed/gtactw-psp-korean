@@ -110,11 +110,22 @@ UI(헤더·라벨·미션타이틀)에 **title폰트(큰)+메인폰트(작은) �
 - **valid 한글슬롯 304개 = 원본 미사용 한자영역 코드**(0x414F~0x427E = slot 300~603, title_valid_codes.json). slot 0~299는 원본 라틴/가나/기호 글리프가 점유 → 재활용 불가(기술적 한계 아니라 **원본 텍스트 보존** 제약). 확장하려면 rec를 604엔트리 **너머로** 늘려 새 코드(0x427F~) 추가 필요.
 - **GBIAS 서술 정정**: "TCB+off-0x8c"는 오프라인 off값 분석 표현이지 렌더 코드의 리터럴 `sub #0x8c` 아님(ARM9의 `subs #0x8c` 7곳 모두 무관한 구조체 필드접근). 실제 글리프 주소식은 title_kr_patch의 `pb=base+off-xshift(w)`(w>=16→3, else 0)가 검증본.
 
-### ★남은 단계 (재설계 — 대공사 아님)
-1. **[핵심 미지수] 렌더가 슬롯상한(604/0x427E)을 검사하는가?** — ARM9 전체에 `cmp #604/#0x25c/#0x427e/#0x25b` **전무**(re_find_render.py 확인). 렌더는 `code&0x3fff`후 `-0x23`(작은 즉시값, 리터럴 0x4023 없음)로 슬롯 구해 rec[slot] 인덱싱만 하고 **상한검사 없이 문자열데이터를 신뢰**하는 것으로 강하게 추정 → **순수 데이터 확장(ARM 패치 불필요) 가능성 높음**.
-2. **[검증] 확장 프로토타입 + melonDS 실기테스트**(이 프로젝트의 검증방식): 컨테이너 #663을 pak기법으로 키워 slot 604~에 rec+글리프 몇 개 추가, 테스트 문자열 1개를 새 코드(0x427F~)로 매핑 → 렌더되면 상한검사 없음 확정. (GDB find로 새 컨테이너 RAM 로드/크기도 교차확인.)
-3. **본배포**: title_syllables.txt에 UI 189자 추가 → nds_full_kr 리빌드(valid_codes에 신규코드 병합) → title_kr_patch(HISHIFT OFF 유지) → repack_expand_final(컨테이너 #663 확장분 반영) → 폰/실기 검증.
-- **저위험 재평가**: rec.w 불변([[ctw-recw-crash]]), 컨테이너 재배치는 이미 149개 컨테이너로 검증된 기법. 단 TOC의 #663 off/size 갱신 정확성 필수. 반드시 백업+단계검증.
+### ★★재설계 — 확장이 아예 불필요할 수도 (저슬롯 발굴)
+- **rec테이블 = 정확히 604엔트리** 확정(slot604서 off 0x4d2c→0x9f2 급락 = glyph데이터 시작. re_slot_harvest.py). glyph영역 = slot1~603 off 0x1358~0x4d2c+. (참고: TOC size 0x4cce와 실 glyph끝 ~0x4d60에 ~0x92 불일치 → 재배치 시 실측 필요.)
+- **현 KR빌드 문자열이 참조하는 title슬롯 = 164~603 뿐.** slot **1~163(163개)** + 산발 = **총 183 미사용 슬롯**. 현 valid_codes(300~603, 304개) **밖에 172개 추가 여유**. → rec를 604 너머로 안 늘리고도 189자 거의 수용.
+- 단 slot1~163은 전부 조밀잉크(일본어 한자 추정) 글리프 보유. 원본 JP가 쓰던 걸 번역제거로 free된 것으로 보임. **문자열外 하드코딩UI/버튼 사용여부는 실기검증 필요**(ARM9 즉시값 참조 저·고슬롯 차이없음=뚜렷한 위험無, 단 오버레이 192개 미확인). 이전에 300~603만 쓴 근거=title_valid_codes.json 생성스크립트 없어 불명(보수적 추정).
+
+### 두 경로 (A 우선)
+**경로 A — 저슬롯 발굴 (최소공수, 재배치·코드패치 全無)**
+1. re_slot_harvest.py free슬롯(≥40번대부터 안전빵)으로 title_valid_codes.json 확장 → vall 304→~480.
+2. 누락 UI 189자 title_syllables.txt 추가 → nds_full_kr 리빌드 → title_kr_patch(HISHIFT OFF) → repack → release.
+3. **melonDS 실기검증(필수)**: (a)UI자(등/워/넥 등) 큰폰트 렌더 (b)라틴 헤더·버튼아이콘·부팅 무손상. 깨지면 그 슬롯대역 제외하고 재시도.
+
+**경로 B — 컨테이너 #663 pak확장 (원본 무간섭, 공수↑, A 실패시)**
+- 컨테이너 #663을 pak기법([[ctw-pak-expansion]], repack_expand_final)으로 키워 신규 slot 604+ 추가. rec테이블 확장분만큼 glyph영역 재배치 + off 갱신 + TOC #663 off/size 갱신. 신규코드라 원본 슬롯 무간섭.
+- **미확정**: 렌더가 slot 604+를 그리는가(현 게임은 ≤603만 사용). ARM9에 슬롯상한 cmp는 전무(re_find_render.py)라 그릴 가능성 높으나 실기확인 요.
+
+- 공통 저위험: rec.w 불변([[ctw-recw-crash]]). 반드시 백업+단계검증. 분석스크립트: re_container/re_slot_harvest/re_find_render/re_recstats/re_decode_lowslots.py.
 
 ---
 

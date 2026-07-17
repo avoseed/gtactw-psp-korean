@@ -392,6 +392,26 @@ def main():
                         assign[nch]=ni; assigned.discard(nidx); assigned.add(ni)
                         idx2ch.pop(nidx,None); idx2ch[ni]=nch; moved.append('%s%+d'%(ch,d))
         print('타이틀 음절 직접배정: %d개(유효 %d), 그림자방지 이주 %d: %s'%(len(tchars),len(vall),len(moved),','.join(moved)))
+        # ★2026-07-17: 라벨-라벨 인접 제거. title_kr_patch는 "다음 슬롯이 라벨 글자"면
+        #   그 글자를 narrow(Galmuri9=작게) 렌더한다 → 라벨끼리 붙으면 앞 글자만 작아짐
+        #   ('통계'의 '계'만 작음, 사용자 실기 지적). v1.2.12는 우연히 인접 0쌍이었음.
+        #   뒤 글자를 여분 유효슬롯으로 이주시켜 인접을 끊는다(여분 부족하면 그대로 둠).
+        _LAB=set(os.environ.get('KR_LABEL_CHARS','멀티플레이어연락처브리핑옵션통계이메일켬끔차고게호스트배저정보네트워크선택무선'))
+        _tot=0
+        for _ in range(8):
+            _i2c={v:k for k,v in assign.items()}; _asg=set(assign.values())
+            _emp=[i for i in sorted(valididx) if i not in _asg]
+            _pairs=[(v,_i2c[v+1]) for ch,v in assign.items()
+                    if ch in _LAB and (v+1) in _asg and _i2c.get(v+1) in _LAB]
+            if not _pairs or not _emp: break
+            _n=0
+            for _v,_nch in _pairs:
+                if not _emp: break
+                if assign.get(_nch)!=_v+1: continue
+                assign[_nch]=_emp.pop(); _n+=1
+            _tot+=_n
+            if _n==0: break
+        print('라벨-라벨 인접 제거 이주: %d개'%_tot)
     else:
         assign={ch:pool[k] for k,ch in enumerate(syset)}
     # 타이틀폰트 미러링용 배정표 내보내기(ch -> 코드 0x4000|idx)

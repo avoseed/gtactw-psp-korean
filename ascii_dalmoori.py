@@ -69,13 +69,29 @@ def rec(idx): return struct.unpack_from('<BBH',raw,cmapbase+idx*4)
 #   나머지 얇은 글자와 '이질감'(2026-07-15 사용자 지적) + m 여전히 판독난. → galmuri7(8px 네이티브
 #   픽셀폰트)의 m/M/v/V/w/w 글리프를 이식(얇고 또렷·일관). 앞 0x00=col1 시작 정렬(달무리 규약).
 #   n/u는 달무리 자연폭이 양호해 유지. 세로위치는 baseline_shift가 row7로 하강(타 글자와 동일).
-PUNCT_FIX={'!':[0x5f,0x5f],
+# ★2026-07-17 v1.2.27: 세로스템 굵기 절충(사용자 'l 두꺼움'). 2px 솔리드(bold)는 실기 가시성엔
+#   안전하나 뚱뚱함. serif='1.5px'=주열(col0)은 전높이 1px 솔리드 유지 + 보조열(col1)은 상단2·하단2
+#   행만(앵커) → 획이 얇아 보이되 양끝 무게로 형태 유지. 중앙 1px가 실기 비가시면 KR_STEM_WEIGHT=bold로
+#   즉시 원복(2px). i/l/I/1/! 대상.
+STEM_WEIGHT=os.environ.get('KR_STEM_WEIGHT','serif')  # 'serif'(1.5px, 기본) | 'bold'(2px 원복)
+def _serif(solid):
+    bits=[b for b in range(8) if (solid>>b)&1]
+    if len(bits)<=2: return solid
+    keep=set(bits[:2])|set(bits[-2:])
+    return sum(1<<b for b in keep)
+_STEM_BOLD={'!':[0x5f,0x5f],'i':[0x7a,0x7a],'l':[0x7f,0x7f],'I':[0x7f,0x7f],'1':[0x42,0x7f,0x7c]}
+def _stem(ch):
+    b=_STEM_BOLD[ch]
+    if STEM_WEIGHT=='bold': return list(b)
+    if ch=='1': return [b[0],_serif(b[1]),b[2]]   # 컴파운드: 스템(col1)만 얇게
+    return [b[0],_serif(b[1])]
+PUNCT_FIX={'!':_stem('!'),
            '0':[0x00,0x3e,0x41,0x41,0x41,0x3e,0x00],
            '8':[0x00,0x36,0x49,0x49,0x49,0x36,0x00],
-           'i':[0x7a,0x7a],
-           'l':[0x7f,0x7f],
-           'I':[0x7f,0x7f],
-           '1':[0x42,0x7f,0x7c],
+           'i':_stem('i'),
+           'l':_stem('l'),
+           'I':_stem('I'),
+           '1':_stem('1'),
            '(':[0x00,0x3e,0x41,0x00],
            ')':[0x41,0x3e,0x00,0x00],
            'm':[0x00,0x7c,0x04,0x7c,0x04,0x78],

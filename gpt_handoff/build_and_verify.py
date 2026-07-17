@@ -52,8 +52,12 @@ if tl:
     if not (m and int(m.group(1)) >= 549):   # 549 한글 + 헤더 별칭 4(주/의/경/고) = 553
         print('    ★경고: 549개 미만 — expand 단계 확인!')
 print('[4/8] 글리프 보정')
+# ★2026-07-17 v1.2.27: fix_dblrender 복원. title_kr_patch 주석/nds_full_kr:140이 명시한
+#   원래 파이프라인 단계인데 build_and_verify로 통합될 때 누락됨(회귀). 2차렌더(0x2000e84,
+#   off+width 쓰레기를 스프라이트 하단 절반에 재렌더)가 살아있어 글자 아래 '점'(m/t 등)을 그림.
+#   ARM9 0x4f10·0x4f30 2곳만 '빈 렌더'로(2026-07-07 검증: 나머지 7곳은 정상 1차렌더라 제외).
 for s in ['fix_ye_branches.py', 'ascii_dalmoori.py', 'fix_ae_spacing.py',
-          'fix_baseline_norm.py', 'fix_overlay_col0.py']:
+          'fix_baseline_norm.py', 'fix_overlay_col0.py', 'fix_dblrender.py']:
     if os.path.exists(s):
         run([s, 'gtactw_jp_KR.nds'])
 print('[5/8] repack_expand_final')

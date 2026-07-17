@@ -34,7 +34,17 @@ ASCII는 잉크가 `col w-2`까지라 무사했으나 한글은 `w=10`을 꽉 �
 
 ## 2. 미해결 — 다음 세션 과제
 
-### 2-1. ★`주`/`경고` 크기 문제 (구조적)
+### 2-1. ~~★`주`/`경고` 크기 문제 (구조적)~~ ✅ **해결 (v1.2.25, 2026-07-17)**
+
+`title_header_alias.py` 신설. 헤더 판정을 글자 단위→**문자열 단위**로 바꾸고, 헤더 문자열
+('주의'/'경고')만 인코딩 시점에 **PUA 별칭(U+E000~E003)**으로 치환 → 별칭이 독립 타이틀 슬롯을
+받아 Galmuri14로 페인트. 본자(주/경/고)는 라벨에서 평소 크기 유지.
+- 배선: `nds_full_kr`(apply_alias 4곳·HEADER_SYL=ALIAS_CHARS·tchars에 별칭 추가·glyph_cols/glyph16 basechar)
+  · `title_kr_patch`(HEADERCHARS=ALIAS_CHARS·rc/tchars basechar) · `repack_expand_final`(tstr) · verify들(basechar 역변환)
+- 검증: 별칭 인코딩 슬롯 **정확히 3개**(c162.73·75 = 경고·주의, c149.430 = 경고), 81+ 라벨 본자 오염 0,
+  verify_expand 5927/0 · c149 1205/0 통과. **★실기 확인 필요**(오프라인만 검증됨).
+
+<details><summary>이하 원래 조사 기록(보존)</summary>
 
 `title_kr_patch.py:107` 이 **글자 단위로 판정**한다:
 ```python
@@ -58,6 +68,7 @@ isbig = ch in HEADERCHARS      # HEADERCHARS = set('주의')
 **정공법**: 타이틀폰트 여유 슬롯 **144개**(549 배정 / 유효 693)를 써서 **글자당 글리프 2개**
 (헤더용 Galmuri14 / 일반용 라벨폰트)를 배정하고, 헤더 텍스트만 별도 코드를 쓰게 한다.
 `nds_full_kr`의 assign이 음절당 코드 1개를 주는 구조라 여기 손대야 한다.
+</details>
 
 ### 2-2. "당신의 아파트" — 슬롯 미특정
 

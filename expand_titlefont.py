@@ -82,19 +82,23 @@ assert NEWSZ <= 0xffff, 'off(u16) 초과'
 
 buf = bytearray(NEWSZ)
 struct.pack_into('<HH', buf, 0, h_ver, N2)
-# 기존 rec A: off += SHIFT (내부 글리프가 밀림) / rec B: off 불변 (외부 블롭)
-refB = None
+# ★2026-07-17 정정: B는 외부 블롭이 아니라 **같은 컨테이너의 글리프영역**을 가리킨다
+#   (B off 0x9f2~0x43cf 중 418/603이 글리프영역 0x1358~0x4d4a 내부. A[k].off-B[k].off = 0x95d~0x96c).
+#   따라서 글리프영역이 밀리면 **A와 똑같이 B의 off도 +SHIFT** 해야 관계가 보존된다.
+#   (B를 불변으로 두면 대화상자 헤더가 깨짐 — '경고' A/B 실증, rc2/rc3.)
+from collections import Counter
+delta = Counter(A(k)[2] - B(k)[2] for k in range(N)).most_common(1)[0][0]  # 최빈 A-B 델타
 for k in range(N):
     w, fl, off = A(k)
     struct.pack_into('<BBH', buf, nRECA + k*4, w, fl, off + SHIFT)
     bw, bfl, boff = B(k)
-    struct.pack_into('<BBH', buf, nRECB + k*4, bw, bfl, boff)
-    if w == NEWGLYPH_W and refB is None: refB = boff
-print('      신규 B엔트리 공유 off = 0x%x (기존 w%d 엔트리)' % (refB, NEWGLYPH_W))
-# 신규 rec A/B
+    struct.pack_into('<BBH', buf, nRECB + k*4, bw, bfl, boff + SHIFT)   # ★B도 동일 shift
+print('      A-B 최빈 델타 = 0x%x → 신규 B off = 신규 A off - 0x%x' % (delta, delta))
+# 신규 rec A/B — B는 A와 같은 델타 관계를 유지
 for j in range(EXTRA):
-    struct.pack_into('<BBH', buf, nRECA + (N+j)*4, NEWGLYPH_W, 2, nNEW_LO + j*NEWGLYPH_SZ)
-    struct.pack_into('<BBH', buf, nRECB + (N+j)*4, NEWGLYPH_W, 2, refB)
+    aoff = nNEW_LO + j*NEWGLYPH_SZ
+    struct.pack_into('<BBH', buf, nRECA + (N+j)*4, NEWGLYPH_W, 2, aoff)
+    struct.pack_into('<BBH', buf, nRECB + (N+j)*4, NEWGLYPH_W, 2, aoff - delta)
 # 미규명 124B + 글리프 이동
 buf[nMYST:nMYST+MYST_LEN] = raw[C+MYST:C+MYST+MYST_LEN]
 buf[nGLYPH_LO:nGLYPH_LO+GLYPH_LEN] = raw[C+GLYPH_LO:C+GLYPH_LO+GLYPH_LEN]

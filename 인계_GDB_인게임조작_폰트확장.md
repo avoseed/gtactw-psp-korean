@@ -54,25 +54,39 @@ timeout 60 /opt/devkitpro/devkitARM/bin/arm-none-eabi-gdb.exe -batch -nx \
 
 ---
 
-## ② 인게임 조작 / 테스트 — 완전 절차 (★자주 까먹음)
+## ② 인게임 조작 / 테스트 — ★내가 직접 melonDS 1.0으로 조작 (자주 까먹음)
 
-**핵심 진실 2가지:**
-1. **합성 입력(SendInput 스캔코드·mouse_event 클릭)은 melonDS 게임에 전달 안 됨.** 네이티브 메뉴(File/System)만 반응. 캐릭터 이동·터치 조작 **불가**(0.9.5·1.0 모두 실증). → **스크립트로 게임 진행 못 함.**
-2. **화면 캡처는 BitBlt만 됨.** PrintWindow는 OpenGL/Qt라 검게 나옴.
+**정정(2026-07-17, 사용자): 합성 입력으로 게임 조작 된다. 이전 실패는 창 포커스/터치좌표 문제였음.**
+melonDS 1.0에서 **키보드 입력 + 하단화면 터치(마우스 클릭)로 직접 플레이**할 것. 폰(Delta)은 보조.
 
-### 실기 테스트는 폰(아이폰 Delta)에서 — ★이게 유일한 조작 테스트 경로
+### 키 매핑 (melonDS 1.0)
+- **빨리감기 = `` ` `` (백틱, 숫자 1 왼쪽 키)** ← 컷씬/로딩 빠르게
+- **Enter = Start** (컷씬 스킵)
+- **Shift = Select**
+- 방향키/버튼: melonds10 toml 참고(A=X키 등). ★키 입력 전 **게임 창을 클릭해 포커스** 줘야 함.
+
+### 세이프하우스 = 하단화면 터치 조작 (d-pad 아님)
+- **소파 터치 = 세이브**
+- **노트북 터치 = 이메일 / 멀티플레이**
+- **출입문 터치 = 필드로 나가기**
+- (내 이전 door-touch 실패는 좌표/포커스 문제 → 하단화면(=게임 터치스크린) 정확 좌표로 클릭. BitBlt 캡처로 좌표 확인.)
+
+### ★미션1 차량 물에 빠짐 — 탈출 루프 주의 (과거 실수 반복 금지)
+- 차가 물에 빠지면 **유리창을 빠르게 ~10회 터치**해 탈출.
+- **20초 내 탈출 실패 시 미션이 반복(루프)돼 빠져나올 수 없음** — 과거에 이 루프에 갇혔던 사례. **잊지 말고 반복하지 말 것.**
+
+### 화면 캡처 (조작하며 확인)
+- **캡처=BitBlt**: `Graphics.CopyFromScreen(윈도우 screen rect)`, 스크래치패드 `shot.ps1`. **PrintWindow는 OpenGL/Qt라 검음(안 씀)**.
+- melonDS 1.0/0.9.5 렌더됨(60fps). 1.1은 검음.
+- 입력 스크립트: `click.ps1`(SetCursorPos+mouse_event 클릭=터치), `keyhold.ps1`(SendInput 스캔코드=키), `front.ps1`(AttachThreadInput 전면화). ★클릭으로 창 포커스 준 뒤 키 보낼 것.
+
+### 폰(아이폰 Delta) = 보조 테스트 경로
 ```powershell
-# ROM을 iCloud Drive에 복사 → 아이폰 Files 동기화 → Delta로 로드
 Copy-Item "E:\claude session\GTACTW_KR_vX.Y.Z.nds" "C:\Users\Shin\iCloudDrive\GTACTW_KR_vX.Y.Z.nds"
 ```
-- 아이폰: **Delta**(App Store, NDS 지원) 설치 → Files>iCloud Drive에서 .nds 다운로드 → Delta로 열기 → 실행.
-- **BIOS 물으면**: Delta 설정 > Nintendo DS > **Direct Boot 켜기**(BIOS 없이 부팅). CTW는 이 방식으로 부팅됨.
-- 사용자가 폰에서 직접 조작·스샷 → 그 스샷으로 버그 진단(지금까지 가장 효과적).
+아이폰 Files>iCloud Drive에서 받아 **Delta**로 로드(BIOS 물으면 설정>Nintendo DS>Direct Boot 켜기). 사용자 제보용.
 
-### PC melonDS 캡처(참고용, 조작 없이 화면만)
-- **캡처=BitBlt**: `Graphics.CopyFromScreen(윈도우 screen rect)`. 창을 전면화해야 함(AttachThreadInput 트릭).
-- 스크래치패드 `shot.ps1`(BitBlt), `cap.ps1`(PrintWindow=검음, 안 씀), `front.ps1`/`click.ps1`/`keyhold.ps1`(입력 시도했으나 게임엔 무효).
-- melonDS 1.0/0.9.5는 렌더됨(60fps). 1.1은 검음.
+### 오프라인 폰트 검증 (게임 없이) — 아래 유지
 
 ### 오프라인 폰트 검증 (게임 없이) — ★강력
 게임 조작이 안 되니, 폰트/글리프 검증은 **정본 ROM에서 글리프를 직접 디코드해 PIL로 렌더**해 확인.

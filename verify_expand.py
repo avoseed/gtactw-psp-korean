@@ -3,6 +3,7 @@
 import struct, sys, io, json, re
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 import ndspy.rom
+from title_header_alias import basechar
 a=json.load(open('kr_assign.json',encoding='utf-8')); rev={v:k for k,v in a.items()}
 tr=json.load(open('translations.json',encoding='utf-8'))
 cmap=json.load(open('nds_container_map.json',encoding='utf-8'))
@@ -16,7 +17,7 @@ def dec(s):
         elif 92<=c<=117:o.append(chr(c+5))   # JP 차트: 소문자=코드-5 역변환
         elif c==122:o.append('_')
         elif 0x21<=c<0x7f:o.append(chr(c))
-        elif c in rev:o.append(rev[c])
+        elif c in rev:o.append(basechar(rev[c]))   # 헤더 PUA 별칭은 본래 글자로 되돌려 비교
         elif 0xa8<=c<=0xc3:o.append('■')
         else:o.append('<%04x>'%c)
     return ''.join(o)

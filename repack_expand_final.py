@@ -5,6 +5,7 @@ TOC(#193) 위치·크기 유지(오프셋/size 필드만 in-place), game.pak(#19
 import struct, sys, io, json, os
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 import ndspy.rom
+from title_header_alias import apply_alias
 SRC='gtactw_jp_KR_149on.nds'
 OUT='gtactw_jp_KR_149on_expand.nds'
 APPLY='--apply' in sys.argv
@@ -48,9 +49,11 @@ def enc_string(text,orig_icons=None):
             else: out.append(0x20)
     return out
 def tstr(ji,info,si):
-    if ji in slot_ov and str(si) in slot_ov[ji]: return slot_ov[ji][str(si)]
+    # 헤더 문자열('주의'/'경고')은 PUA 별칭으로 치환 → 헤더 전용 큰 글리프 슬롯을 쓴다.
+    # (nds_full_kr.tstr/tstr_full과 반드시 같은 규칙. 안 그러면 별칭이 assign에 없어 공백으로 떨어진다.)
+    if ji in slot_ov and str(si) in slot_ov[ji]: return apply_alias(slot_ov[ji][str(si)])
     sm=info.get('strmap'); jsi=str(sm.get(str(si),si)) if sm else str(si)
-    return tr[ji].get(jsi,'')
+    return apply_alias(tr[ji].get(jsi,''))
 
 def build_full(ji,info,orig):
     """orig=현재 컨테이너 bytes(DS_GXT..). full 번역으로 재인코딩."""

@@ -34,11 +34,17 @@ HISHIFT=_os.environ.get('KR_HISHIFT','0')=='1'                        # ★plana
 # (사용자 실기 제보, 오프라인 글리프 디코드로 확정). 대화상자 vs 캐러셀이 같은 글리프를 반대로
 # 기대하는 근본 충돌 → 글리프 데이터로는 둘 다 불가. 캐러셀이 훨씬 자주·크게 보여 OFF 우선.
 # 둘 다 완벽히는 렌더 코드(ARM) 패치 필요(멜론 GDB stub 실행제어 버그로 보류, no$gba 협업 예정).
-HEADERCHARS=set(_os.environ.get('KR_HEADER_CHARS','주의'))  # ★대화상자 헤더 글자=BIGFONT(Galmuri14). '주의'만 있어 Wi-Fi 헤더 '경고'가 라벨폰트로 그려져 깨짐(2026-07-17).
+# ★2026-07-17 v1.2.25 구조수정: 헤더 판정이 **글자 단위**였다 → '주'가 든 모든 타이틀 텍스트가
+#   커졌고("잠시 기다려 주세요"의 주만 큼), '경고'를 넣으면 '경찰서'·'최고 점수' 등 81종이 같은 병에
+#   걸려 넣을 수도 없었다. → 헤더 글자에 **전용 PUA 별칭 슬롯**을 따로 주고 그것만 BIGFONT로 칠한다.
+#   별칭은 헤더 문자열('주의'/'경고')에서만 생성되므로 다른 라벨은 영향 0. [[title_header_alias]]
+from title_header_alias import ALIAS_CHARS, basechar, is_alias
+HEADERCHARS=set(ALIAS_CHARS)  # 대화상자 헤더 전용 별칭만 BIGFONT(Galmuri14)
 MARGINCHARS=set(_os.environ.get('KR_MARGIN_CHARS',''))  # ★왼쪽 2컬럼 여백 강제. v1.2.12에선 직전슬롯이 w15라 우연히 margin=2를 받아 정상이었음(w15 슬롯 제거 후 재현 필요).
 LABEL_BASE=int(_os.environ.get('KR_LABEL_BASEROW','14'))              # ★Galmuri9 라벨 baseline. 라벨은 카러셀 전용경로라 14 유지(원래 정상).
 def _isbdf(fp): return fp.lower().endswith('.bdf')
 def rc(ch,px,fp,base=14):  # ★BDF는 정수 비트맵 baseline렌더(세로 일관, 샘플링 오차0). base=글리프 baseline행.
+    ch=basechar(ch)        # 헤더 PUA 별칭 → 본래 글자 모양으로 렌더
     return render_cell_bdf_baseline(fp,ch,BASE=base) if _isbdf(fp) else render_cell_pixfont(fp,ch,px)
 
 TCB=0x7a3200; N=604; C0=0x4023; XSHIFT=3   # ★기본값. main()에서 ROM 실측으로 덮어씀(아래).
@@ -68,7 +74,9 @@ def main():
     GLYPH_LO=TCB+N*4; GLYPH_HI=TCB+_sz
     print('title폰트 컨테이너: TCB=0x%x 헤더N=%d (파이프라인N=%d) size=0x%x → GLYPH[0x%x..0x%x)'
           %(TCB,_hN,N,_sz,GLYPH_LO,GLYPH_HI))
-    tchars=[ch for ch,c in assign.items() if c>=0x4000 and 0<=(c-C0)<N and 0xAC00<=ord(ch)<=0xD7A3]
+    # 한글 음절 + 헤더 PUA 별칭(=별도 슬롯을 받은 헤더 전용 큰 글리프)을 페인트 대상으로.
+    tchars=[ch for ch,c in assign.items() if c>=0x4000 and 0<=(c-C0)<N
+            and (0xAC00<=ord(ch)<=0xD7A3 or is_alias(ch))]
     # ★w15 슬롯(45개)은 할당간격 28B(=2*14) < 쓰기창 30B(stride15) → 이웃과 2B 겹침.
     #   이전슬롯 창 tail = 우리 글자 col0-1 → 그림자렌더가 글자 왼쪽에 파편("받은편지함"의
     #   받 앞 쉼표꼴, 2026-07-12 사용자 스크린샷·바이트대조 실증). 대책: (a)겹침 피해자

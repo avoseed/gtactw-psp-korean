@@ -11,6 +11,7 @@
 """
 import struct, json, re, os
 from PIL import Image, ImageFont, ImageDraw
+from title_header_alias import apply_alias, basechar, ALIAS_CHARS
 
 ROM='gtactw_jp.nds'
 FA_OFF=0x1efc00; BIAS=-0x7c
@@ -142,7 +143,7 @@ _G16 = _load_bdf('fonts/ext/Galmuri11.bdf') if KR_16 else {}
 G16_ROW = int(os.environ.get('KR_16ROW','0'))   # 글리프 세로 시작행(0=상단정렬)
 def glyph16(ch, w=9):
     """16px 글리프 -> (top[w], bottom[w]) 각각 8행 컬럼바이트. 세로 native, 가로 w로 스케일."""
-    o=ord(ch); grid=[[0]*w for _ in range(16)]
+    o=ord(basechar(ch)); grid=[[0]*w for _ in range(16)]
     if o in _G16:
         (bw,bh,bx,by),bmp=_G16[o]
         for ry,row in enumerate(bmp):
@@ -187,6 +188,7 @@ _PUNCT_GLYPH={'—':lambda w:[0]+[0x18]*max(1,w-2)+[0], '–':lambda w:[0]+[0x18
               '―':lambda w:[0]+[0x18]*max(1,w-2)+[0]}
 def glyph_cols(ch, w=10):
     """8px 1bpp 컬럼 추출. custom(엑셀편집)>수제부호>BDF>TTF(고해상도 다운샘플) 우선순위."""
+    ch=basechar(ch)   # 헤더 PUA 별칭은 본래 글자로 렌더(대사폰트 슬롯도 비워두지 않는다)
     if CUSTOM and ch in _CUSTOM:
         c=list(_CUSTOM[ch]); return (c+[0]*w)[:w]
     if ch in _PUNCT_GLYPH:
@@ -288,14 +290,14 @@ def main():
     # NDS 문자열 인덱스 si -> 번역 문자열(strmap: nds_si -> json_si)
     def tstr(ji,info,si):
         if ji in slot_override and str(si) in slot_override[ji]:  # 서수 직접오버라이드(최우선)
-            return slot_override[ji][str(si)]
+            return apply_alias(slot_override[ji][str(si)])
         if ji in keep_orig and si in keep_orig[ji]: return ''  # 불확실 매핑=원문유지(안전)
         sm=info.get('strmap')
         jsi=sm.get(str(si),si) if sm else si
         if ji=='149' and not (KR149LO<=int(jsi)<KR149HI): return ''  # 149 이분탐색 범위밖=원문유지
         if ji in tr_nds and str(jsi) in tr_nds[ji]:  # NDS 간결본 우선(트림 회피)
-            return tr_nds[ji][str(jsi)]
-        return tr[ji].get(str(jsi),'')
+            return apply_alias(tr_nds[ji][str(jsi)])
+        return apply_alias(tr[ji].get(str(jsi),''))
 
     # --- 전역 음절 수집(제어코드/ASCII 제외한 모든 문자) ---
     # ★2026-07-17 버그수정: 여기서 tstr()만 쓰면 **NDS 간결본(tr_nds)** 기준으로만 음절을 모은다.
@@ -305,9 +307,9 @@ def main():
     #   여태 안 터진 건 v1.2.8~12가 폰트 미변경(repack만)이라 옛 kr_assign(1187자)이 우연히 커버했기 때문.
     #   → 간결본과 full **양쪽 합집합**으로 수집해야 어느 쪽이 ROM에 실려도 안전.
     def tstr_full(ji,info,si):   # repack_expand_final.tstr 과 동일 의미
-        if ji in slot_override and str(si) in slot_override[ji]: return slot_override[ji][str(si)]
+        if ji in slot_override and str(si) in slot_override[ji]: return apply_alias(slot_override[ji][str(si)])
         sm=info.get('strmap'); jsi=str(sm.get(str(si),si)) if sm else str(si)
-        return tr[ji].get(jsi,'')
+        return apply_alias(tr[ji].get(jsi,''))
     syset=[]; seen=set()
     for ji,info in cmap.items():
         if ji not in tr: continue
@@ -329,7 +331,11 @@ def main():
     print('global syllables:',len(syset))
 
     # --- 배정 풀: width10 rec-index >=0x80, 제어/마커 제외 ---
-    HEADER_SYL=os.environ.get('KR_SHADOW_CHARS','주의경고')  # title_kr_patch의 HEADERCHARS와 동일해야 함
+    # ★2026-07-17 v1.2.25: 헤더 글자 = **PUA 별칭**(title_header_alias). 예전엔 '주의경고' 본문자를
+    #   그대로 썼는데, 그러면 '주'/'경'/'고'가 든 라벨 81종("경찰서"·"최고 점수"·"잠시 기다려 주세요")이
+    #   전부 그 글자만 커졌다. 별칭은 헤더 문자열에서만 나오므로 부작용이 원천적으로 없다.
+    #   title_kr_patch의 HEADERCHARS와 동일해야 함 → 양쪽 다 ALIAS_CHARS를 import한다.
+    HEADER_SYL=ALIAS_CHARS
     reserved=set(range(0,0x80)) | {0xff00&0x3fff, 0xff0c&0x3fff}
     pool=[]
     for idx in range(n_recs):
@@ -344,6 +350,9 @@ def main():
     if os.path.exists('title_valid_codes.json') and os.path.exists('title_syllables.txt'):
         valid=set(json.load(open('title_valid_codes.json')))
         tchars=[c for c in dict.fromkeys(open('title_syllables.txt',encoding='utf-8').read()) if not c.isspace() and c in seen]
+        # ★헤더 PUA 별칭은 title_syllables.txt에 넣을 수 없다(사람이 읽는 파일). 여기서 뒤에 붙여
+        #   타이틀 유효슬롯을 반드시 받게 한다 — 못 받으면 slot>=N이라 페인트가 통째로 누락된다.
+        tchars+=[c for c in ALIAS_CHARS if c in seen and c not in tchars]
         vp=[idx for idx in pool if (0x4000|idx) in valid]
         extra=[c&0x3fff for c in sorted(valid) if (c&0x3fff) not in set(pool)]
         vall=vp+extra
@@ -390,7 +399,8 @@ def main():
                     if nch and nch not in PROBLEM and empty:
                         ni=empty.pop()
                         assign[nch]=ni; assigned.discard(nidx); assigned.add(ni)
-                        idx2ch.pop(nidx,None); idx2ch[ni]=nch; moved.append('%s%+d'%(ch,d))
+                        # 로그는 basechar로 — PUA 별칭을 그대로 print하면 cp949 파이프에서 죽는다
+                        idx2ch.pop(nidx,None); idx2ch[ni]=nch; moved.append('%s%+d'%(basechar(ch),d))
         print('타이틀 음절 직접배정: %d개(유효 %d), 그림자방지 이주 %d: %s'%(len(tchars),len(vall),len(moved),','.join(moved)))
         # ★★2026-07-17 사전조치: 이 폰트의 함정 2종을 **불변식으로 강제**한다.
         #   (1) narrow: title_kr_patch는 "다음 슬롯이 라벨 글자"인 글자를 Galmuri9(작게) 렌더
@@ -434,7 +444,8 @@ def main():
         print('사전조치: 보호글자 %d자, 금지구역 %d슬롯, 이주 %d/%d (안전빈슬롯 잔여 %d)'
               %(len(_protslots),len(_forbid),_n,len(_vict),len(_safe)))
         print('  → ★narrow(작게)될 글자 %d개 %s / ★이웃있는 보호글자 %d개 %s'
-              %(len(_narrow),''.join(_narrow[:12]),len(_shadow),''.join(_shadow[:12])))
+              %(len(_narrow),''.join(basechar(c) for c in _narrow[:12]),
+                len(_shadow),''.join(basechar(c) for c in _shadow[:12])))
     else:
         assign={ch:pool[k] for k,ch in enumerate(syset)}
     # 타이틀폰트 미러링용 배정표 내보내기(ch -> 코드 0x4000|idx)

@@ -17,6 +17,8 @@ import subprocess, sys, io, os, struct, json, re
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
+sys.path.insert(0, ROOT)
+from title_header_alias import basechar
 PY = sys.executable
 
 
@@ -46,8 +48,9 @@ o = run(['title_kr_patch.py', 'gtactw_jp_KR.nds'])
 tl = [l for l in o.splitlines() if '타이틀 페인트' in l]
 if tl:
     print('   ', tl[-1].strip())
-    if '549' not in tl[-1]:
-        print('    ★경고: 549개가 아님 — expand 단계 확인!')
+    m = re.search(r'(\d+)개', tl[-1])
+    if not (m and int(m.group(1)) >= 549):   # 549 한글 + 헤더 별칭 4(주/의/경/고) = 553
+        print('    ★경고: 549개 미만 — expand 단계 확인!')
 print('[4/8] 글리프 보정')
 for s in ['fix_ye_branches.py', 'ascii_dalmoori.py', 'fix_ae_spacing.py',
           'fix_baseline_norm.py', 'fix_overlay_col0.py']:
@@ -123,7 +126,8 @@ def dec(codes):
         if x == 0x0a:
             o.append(' ')
         elif x in INV:
-            o.append(INV[x])
+            o.append(basechar(INV[x]))   # 헤더 PUA 별칭 → 본래 글자
+
         elif x == 122:
             o.append('_')
         elif 92 <= x <= 117:

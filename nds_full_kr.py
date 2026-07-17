@@ -446,6 +446,29 @@ def main():
         print('  → ★narrow(작게)될 글자 %d개 %s / ★이웃있는 보호글자 %d개 %s'
               %(len(_narrow),''.join(basechar(c) for c in _narrow[:12]),
                 len(_shadow),''.join(basechar(c) for c in _shadow[:12])))
+        # ★★2026-07-18 v1.2.29: 헤더 별칭(주/의/경/고)을 **확장영역(slot>=605)의 고립 w16 슬롯**에
+        #   재배치. 근본원인(실기 확정): 별칭이 저슬롯(원본영역)에 앉으면 인접 w15 슬롯과 planar
+        #   바이트를 물리적으로 공유(w16 xshift=3 저장) → 대화상자 헤더 렌더가 slot-1을 그림자원으로
+        #   읽어 별칭 좌측컬럼(글리프 일부)을 표출 → '의'/'경' 깨짐('주'는 이웃이 우연히 w16이라 정상).
+        #   expand_titlefont 신규슬롯(604~)은 전부 w16(NEWGLYPH_W) → 확장영역 고립슬롯이면 바이트
+        #   공유 0 + 이웃 비움(title_kr_patch clear)으로 그림자원 완전 클린. font/margin으론 불가.
+        ORIG_N=604  # JP 타이틀 원본 슬롯수(신규 확장슬롯은 604부터, 전부 w16)
+        _alias=[c for c in ALIAS_CHARS if c in assign]
+        _asg2=set(assign.values())
+        _iso=[]
+        for i in sorted(valididx):
+            if i>=ORIG_N+2 and i not in _asg2 and (i-1) not in _asg2 and (i+1) not in _asg2:
+                if not _iso or i-_iso[-1]>=3:   # 별칭끼리도 3칸 이상 이격(상호 이웃 방지)
+                    _iso.append(i)
+            if len(_iso)>=len(_alias): break
+        if len(_iso)>=len(_alias):
+            for ch,ni in zip(_alias,_iso):
+                oldi=assign[ch]; assign[ch]=ni
+                _asg2.discard(oldi); _asg2.add(ni)
+            print('헤더 별칭 확장영역 재배치(w16 고립): %s'
+                  %{basechar(c):assign[c] for c in _alias})
+        else:
+            print('⚠헤더 별칭 재배치 실패(고립 w16 슬롯 부족 %d/%d) — 저슬롯 유지'%(len(_iso),len(_alias)))
     else:
         assign={ch:pool[k] for k,ch in enumerate(syset)}
     # 타이틀폰트 미러링용 배정표 내보내기(ch -> 코드 0x4000|idx)

@@ -112,14 +112,19 @@ def main():
         w,fl,off=struct.unpack_from('<BBH',raw,TCB+slot*4)
         ob=TCB+off-xshift(w)                     # 원본 페인트 원점(유효성/구잔여 클리어용)
         if not(2<=w<=40) or ob<GLYPH_LO or ob+2*STRIDE>GLYPH_HI: print('%s 무효슬롯%d'%(ch,slot)); continue
-        isbig=ch in HEADERCHARS                   # 주의 헤더만 Galmuri14
+        isbig=ch in HEADERCHARS                   # 대화상자 헤더 별칭(주/의/경/고)
         isnarrow=(slot in narrow_slots) and not isbig
         # ★narrow는 G9 네이티브(잉크<=col8, 그림자존 밖). G11 NN압축은 '일'→'을' 오독 유발(실기).
-        fp=BIGFONT if isbig else ('fonts/ext/Galmuri9.bdf' if isnarrow else FONTPATH)
+        # ★2026-07-18 v1.2.29: 헤더 별칭도 Galmuri11(FONTPATH). 종전 BIGFONT(Galmuri14, ≈12컬럼)는
+        #   w16 xshift=3 저장이 인접 w15 슬롯 plane1 꼬리와 바이트를 공유 → 대화상자 헤더 렌더가
+        #   slot-1을 그림자원으로 읽어 별칭 좌측컬럼(=글리프 일부)을 표출→'의'/'경' 깨짐(실기 확정).
+        #   Galmuri11(≈10컬럼)+margin(아래)이면 좌측 2컬럼 비어 그림자원 클린, 우측 ㅣ 안잘림.
+        #   "멀티 플레이어"(G11 헤더) 정상 렌더와 동일 원리.
+        fp='fonts/ext/Galmuri9.bdf' if isnarrow else FONTPATH
         if ch in CUSTOM_TITLE:
             cols=list(CUSTOM_TITLE[ch]); isnarrow=False
         else:
-            cols=rc(ch,FONTPX,fp,14 if isbig else LABEL_BASE)
+            cols=rc(ch,FONTPX,fp,LABEL_BASE)
         if cols is None: continue
         # ★잉크폭 상한 MAXW=13(off-3 렌더창 간섭 방지). BDF는 클리핑만.
         if len(cols)>MAXW:
@@ -148,10 +153,12 @@ def main():
         for p in range(ob,b):                    # 구원점(off-3)이 신원점(off)보다 앞이면 잔여 클리어
             if GLYPH_LO<=p<GLYPH_HI: raw[p]=0
         # ★겹침 피해자(w15 자신 or 직전이 w15)는 왼쪽 2컬럼 여백 → 이전창 tail=0 → 파편소멸.
-        # ★2026-07-17 v1.2.26: 헤더(isbig)는 margin 제외. margin=2가 Galmuri14 헤더 글자의 오른쪽
-        #   세로획(의·경의 ㅣ, col11)을 col13으로 밀고 cols[:13]에서 잘라 '의'→'으'로 깨짐(실기 '주)').
-        #   헤더는 대화상자 전용 렌더경로라 이웃 그림자 대상이 아님(이웃은 사전조치로 이미 비움).
-        margin=2 if (not isbig and (w<16 or prev_w15(slot) or ch in MARGINCHARS)) else 0
+        # ★2026-07-18 v1.2.29: 헤더 별칭(isbig)도 margin 적용(항상). 대화상자 헤더 그림자원(slot-1)이
+        #   별칭 좌측컬럼과 물리 공유되므로, margin으로 좌측 2컬럼을 비워야 그림자가 클린해진다.
+        #   Galmuri11(≤10컬럼)이라 +2 시프트해도 우측 ㅣ(col≤9→11)가 cols[:13] 안이라 안잘림.
+        #   (v1.2.26의 'isbig margin 제외'는 Galmuri14(≈12컬럼)에서 ㅣ 잘림을 막으려던 것인데,
+        #    Galmuri11 전환으로 잘림 위험이 사라져 다시 margin을 켠다=그림자 클린 우선.)
+        margin=2 if (isbig or w<16 or prev_w15(slot) or ch in MARGINCHARS) else 0
         if margin:
             cols=[0]*margin+list(cols)
             while len(cols)>0 and len(cols)>13 and not cols[-1]: cols.pop()

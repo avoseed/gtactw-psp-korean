@@ -34,7 +34,7 @@ ASCII_FONT=os.environ.get('KR_ASCII_FONT','galmuri7')
 # ★2026-07-17 v1.2.26: '!' 추가. galmuri7의 '!'는 1px 세로스템이라 i/l/I/1과 동일하게 실기
 #   비가시(사용자 '느낌표 점처럼 보임'). galmuri7 전환(2026-07-16) 전엔 PUNCT_FIX 2px 볼드였는데
 #   KEEP_BOLD에서 빠지며 조용히 퇴행함 → 복원.
-KEEP_BOLD=set('ilI1!')
+KEEP_BOLD=set('ilI1!'+'\'"')  # 따옴표도 galmuri7 대신 PUNCT_FIX 2px(비가시 회피)
 _G7=_load_bdf('fonts/ext/Galmuri7.bdf')
 def g7_native(ch):
     """galmuri7 BDF 글리프를 8행 셀에 네이티브 배치(baseline row6), col1 시작. 없으면 None."""
@@ -83,7 +83,9 @@ _STEM_BOLD={'!':[0x5f,0x5f],'i':[0x7a,0x7a],'l':[0x7f,0x7f],'I':[0x7f,0x7f],'1':
 def _stem(ch):
     b=_STEM_BOLD[ch]
     if STEM_WEIGHT=='bold': return list(b)
-    if ch=='1': return [b[0],_serif(b[1]),b[2]]   # 컴파운드: 스템(col1)만 얇게
+    # ★2026-07-18 v1.2.29: '1'은 serif 제외(bold 유지). '1'의 col1은 자형의 주 세로획인데
+    #   serif가 중앙(rows2-4)을 비워 숫자 1이 끊겨 안 보임(실기 '숫자 1 안됨'). 컴파운드라 부적합.
+    if ch=='1': return list(b)
     return [b[0],_serif(b[1])]
 PUNCT_FIX={'!':_stem('!'),
            '0':[0x00,0x3e,0x41,0x41,0x41,0x3e,0x00],
@@ -92,6 +94,11 @@ PUNCT_FIX={'!':_stem('!'),
            'l':_stem('l'),
            'I':_stem('I'),
            '1':_stem('1'),
+           # ★2026-07-18 v1.2.29: 작은따옴표/큰따옴표. galmuri7 원본은 1px 세로줄이라 실기 비가시
+           #   (사용자 "따옴표가(케니·유 지안 등) 안나온다"). 2px 상단 마크로 키움. baseline_shift 제외
+           #   (아래 TOPPUNCT)로 상단 고정 — 따옴표는 baseline이 아니라 어센더 위치.
+           "'":[0x07,0x03],
+           '"':[0x07,0x03,0x07,0x03],
            '(':[0x00,0x3e,0x41,0x00],
            ')':[0x41,0x3e,0x00,0x00],
            'm':[0x00,0x7c,0x04,0x7c,0x04,0x78],
@@ -131,7 +138,7 @@ def baseline_shift(cols, ch):
     """원본 JP 정합: ASCII 베이스라인=row7(한글과 동일). bot<=6이면 1px 하강,
     bot==7(descender g/j/p/q/y·Q꼬리)은 row7에 흡수. ','는 점6+꼬리7 해부가 이미 정답이라 제외.
     (ascii_baseline_shift.py와 동일 규칙, 2026-07-12)"""
-    if ch==',': return cols
+    if ch in (',',"'",'"'): return cols   # 하강부호(,)·상단부호(따옴표)는 시프트 제외
     ys=[y for c in cols for y in range(8) if (c>>y)&1]
     if not ys: return cols
     if max(ys)<=6: return [(c<<1)&0xff for c in cols]

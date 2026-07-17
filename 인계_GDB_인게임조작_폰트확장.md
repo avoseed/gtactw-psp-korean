@@ -102,16 +102,19 @@ UI(헤더·라벨·미션타이틀)에 **title폰트(큰)+메인폰트(작은) �
 - 배정 로직: `title_syllables.txt`(현 294자)에 든 음절이 title폰트 우선배정(nds_full_kr.py ~332행). 누락 UI글자 189개.
 
 ### 구조 (확정)
-- ROM `TCB=0x7a3200`: rec테이블 604엔트리(2416B) → 글리프영역 `0x7a3b70~0x7a7f60`(17392B, **꽉 참**). GLYPH_HI 이후 다른데이터=**제자리 확장 불가**.
-- **GBIAS -0x8c**: 글리프주소=TCB+off-0x8c. 저슬롯(0~334)은 이 계산이 rec테이블 침범 → 한글 페인트 불가. 그래서 valid 한글슬롯=**335~638**(title_valid_codes.json, 304개).
-- **RAM 로드 위치(GDB find 확정)**: rec테이블 = **RAM 0x023adb20**(세션 변동 가능). rec테이블로의 직접 포인터는 RAM에 없음 → 렌더가 **WAD RAM base + 고정오프셋**으로 TCB 계산 추정.
+- ROM `TCB=0x7a3200`: rec테이블 604엔트리(2416B) → 글리프영역 `0x7a3b70~0x7a7f60`(17392B). GLYPH_HI 이후 다른데이터 → **컨테이너 제자리(in-place) 확장은 불가**(하지만 재배치는 아래대로 쉬움).
+- **★★2026-07-17 대발견 — title폰트 = game.pak 독립 컨테이너 #663.** (re_container.py)
+  - game.pak = FAT#194(파일 0x5ac200~, 75MB). 내부 TOC = **FAT#193**(엔트리 1505, size테이블 690슬롯, sto=0x2f10). TOC엔트리 = `off=(u32@eo+3 & 0xffffff)<<8`(pak-상대, 256B단위), `sp=u16@eo+6`(size테이블 인덱스), `size=u32@sto+sp*4`.
+  - **컨테이너 #663: pak-off 0x1f7000, size 0x4cce(19662B), 파일 0x7a3200~0x7a7ece.** rec테이블이 **컨테이너 오프셋 0**(=맨 앞). 즉 **컨테이너 전체(rec+글리프)가 통째로 RAM에 로드**되고 그 로드주소 = rec base = **RAM 0x023adb20**. → "직접 포인터 없음"은 **틀림**. 렌더는 리소스매니저가 준 컨테이너 로드포인터를 그대로 rec base로 씀.
+  - **의미: 확장 = 이미 검증된 pak 컨테이너 확장기법**([[ctw-pak-expansion]], repack_expand_final.py: 컨테이너를 game.pak 끝으로 재배치 + TOC off/size in-place 갱신). 타이틀폰트는 그냥 "덩치 큰 컨테이너 #663"일 뿐 → **from-scratch 코드 재배치 대공사 아님**.
+- **valid 한글슬롯 304개 = 원본 미사용 한자영역 코드**(0x414F~0x427E = slot 300~603, title_valid_codes.json). slot 0~299는 원본 라틴/가나/기호 글리프가 점유 → 재활용 불가(기술적 한계 아니라 **원본 텍스트 보존** 제약). 확장하려면 rec를 604엔트리 **너머로** 늘려 새 코드(0x427F~) 추가 필요.
+- **GBIAS 서술 정정**: "TCB+off-0x8c"는 오프라인 off값 분석 표현이지 렌더 코드의 리터럴 `sub #0x8c` 아님(ARM9의 `subs #0x8c` 7곳 모두 무관한 구조체 필드접근). 실제 글리프 주소식은 title_kr_patch의 `pb=base+off-xshift(w)`(w>=16→3, else 0)가 검증본.
 
-### 남은 단계 (다음 세션)
-1. **WAD RAM base 찾기**: 게임데이터(ROM.WAD)가 RAM 어디에 로드되는지. 0x23adb20이 그 안. WAD base 알면 TCB=base+오프셋 관계 확정.
-2. **렌더 용량참조 코드위치 특정**: N=604(rec개수), valid코드 범위체크, GBIAS 0x8c가 ARM9 어디서 쓰이는지. (find로 상수 검색 or 정적 디스어셈블 arm9.bin objdump.) 참고: 대사폰트 2차렌더=0x2000e84.
-3. **재배치**: 폰트(rec+글리프)를 더 큰 free 영역으로 이동 + 코드 참조 갱신. (game.pak 확장 기법 참고: ctw-pak-expansion.)
-4. **리빌드**: title_syllables.txt에 UI 189자 추가 → nds_full_kr 전체리빌드(kr_assign 재생성, 342자 한도 주의) → title_kr_patch(HISHIFT는 OFF 유지) → repack → 폰 실기검증.
-- **고위험**: 타이틀폰트 코드 참조 손상 시 부팅 크래시(메모리 ctw-recw-crash, ctw-title-planar-shift). rec.w 수정 금지. 반드시 백업 후 단계별 검증.
+### ★남은 단계 (재설계 — 대공사 아님)
+1. **[핵심 미지수] 렌더가 슬롯상한(604/0x427E)을 검사하는가?** — ARM9 전체에 `cmp #604/#0x25c/#0x427e/#0x25b` **전무**(re_find_render.py 확인). 렌더는 `code&0x3fff`후 `-0x23`(작은 즉시값, 리터럴 0x4023 없음)로 슬롯 구해 rec[slot] 인덱싱만 하고 **상한검사 없이 문자열데이터를 신뢰**하는 것으로 강하게 추정 → **순수 데이터 확장(ARM 패치 불필요) 가능성 높음**.
+2. **[검증] 확장 프로토타입 + melonDS 실기테스트**(이 프로젝트의 검증방식): 컨테이너 #663을 pak기법으로 키워 slot 604~에 rec+글리프 몇 개 추가, 테스트 문자열 1개를 새 코드(0x427F~)로 매핑 → 렌더되면 상한검사 없음 확정. (GDB find로 새 컨테이너 RAM 로드/크기도 교차확인.)
+3. **본배포**: title_syllables.txt에 UI 189자 추가 → nds_full_kr 리빌드(valid_codes에 신규코드 병합) → title_kr_patch(HISHIFT OFF 유지) → repack_expand_final(컨테이너 #663 확장분 반영) → 폰/실기 검증.
+- **저위험 재평가**: rec.w 불변([[ctw-recw-crash]]), 컨테이너 재배치는 이미 149개 컨테이너로 검증된 기법. 단 TOC의 #663 off/size 갱신 정확성 필수. 반드시 백업+단계검증.
 
 ---
 

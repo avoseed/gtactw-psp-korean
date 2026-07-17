@@ -18,8 +18,23 @@ BUILD      = 'gtactw_test_149expand.nds'   # 실기용(149포함) 최신 빌드 
 BACKUP_DIR = 'backups'
 VER_FILE   = 'VERSION'
 CHANGELOG  = 'CHANGELOG.md'
+# ★2026-07-18 사용자 지시: 매 릴리스를 iCloud Drive에도 동시 복사(폰 테스트용 자동 동기화).
+#   iCloud용 Windows가 이 폴더를 아이폰 파일 앱으로 동기화한다. 폴더 없으면 경고만 하고 릴리스는 계속.
+ICLOUD_DIR = os.path.join(os.path.expanduser('~'), 'iCloudDrive')
 
 def verfile(v): return 'GTACTW_KR_v%s.nds' % v
+
+def to_icloud(path):
+    """릴리스 .nds를 iCloud Drive 폴더로 복사(동기화)."""
+    if not os.path.isdir(ICLOUD_DIR):
+        print('  ⚠iCloud 동기화 생략: %s 없음(iCloud용 Windows 미설치?)' % ICLOUD_DIR)
+        return
+    try:
+        dst = os.path.join(ICLOUD_DIR, os.path.basename(path))
+        shutil.copy(path, dst)
+        print('  ☁ iCloud 동기화: %s' % dst)
+    except Exception as e:
+        print('  ⚠iCloud 복사 실패(무시): %s' % e)
 
 def bump(cur):
     # 버전 정책(2026-07-14~): X.Y.Z 3자리. 매 릴리스 세번째 자리(patch) +1, 범위 1~999.
@@ -56,6 +71,7 @@ def main():
             print('경고: 직전 배포본 %s 없음(백업 생략)' % curfile)
 
     shutil.copy(BUILD, verfile(new))          # 버전 배포본
+    to_icloud(verfile(new))                    # ★iCloud Drive 동시 복사(폰 테스트 자동 동기화)
     open(VER_FILE, 'w', encoding='utf-8').write(new + '\n')
 
     today = datetime.date.today().isoformat()

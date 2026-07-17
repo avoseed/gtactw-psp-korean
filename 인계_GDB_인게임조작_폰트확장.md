@@ -91,7 +91,9 @@ Copy-Item "E:\claude session\GTACTW_KR_vX.Y.Z.nds" "C:\Users\Shin\iCloudDrive\GT
 ### 오프라인 폰트 검증 (게임 없이) — ★강력
 게임 조작이 안 되니, 폰트/글리프 검증은 **정본 ROM에서 글리프를 직접 디코드해 PIL로 렌더**해 확인.
 - 메인폰트: `nds_full_kr.font_base()+BIAS(=-0x7c)` = cmapbase, rec `struct '<BBH'`(w,fl,off), 글리프 `raw[cmapbase+off+x]`.
-- 타이틀폰트(planar): TCB=0x7a3200, slot=code-0x4023, rec at TCB+slot*4, 글리프 b=TCB+off-xshift(w)(w>=16→3,else 0), col x: lo=raw[b+x], hi=raw[b+x+15], 16bit=lo|(hi<<8). **캐러셀 렌더=하단면 그대로**, **대화상자 렌더=하단면+1px 오른쪽**.
+- 타이틀폰트(planar): **★TCB는 하드코딩 금지** — v1.2.13부터 컨테이너 #663이 game.pak 끝으로 재배치됨. **`titlefont_loc.locate(raw)`로 동적 조회**(미확장 ROM이면 0x7a3200 그대로 반환).
+  파이프라인 관례: slot=code-0x4023, rec at TCB+slot*4, 글리프 b=TCB+off-xshift(w)(w>=16→3,else 0), col x: lo=raw[b+x], hi=raw[b+x+15], 16bit=lo|(hi<<8). (이 관례는 헤더를 slot0으로 세는 off-by-one이지만 일관돼서 정상 동작 — 실제 rec index는 k=(code&0x3fff)-0x24.)
+  ★**오프라인 디코드가 정상이어도 화면은 깨질 수 있다**(이웃 슬롯이 폰트·그림자를 좌우). 실기 확인 필수 — [[ctw-title-font-container]] 함정 4종.
 
 ---
 

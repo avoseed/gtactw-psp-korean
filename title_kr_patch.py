@@ -26,6 +26,8 @@ LABELCHARS=set(_os.environ.get('KR_LABEL_CHARS','멀티플레이어연락처브�
 # 사망화면 "이동" 힌트(c149 nds69)가 이 코드를 사용. 16px 십자(세로 cols4-7, 가로 rows5-8).
 DPAD16=[0x01e0,0x01e0,0x01e0,0x01e0,0x1ffe,0x1ffe,0x1ffe,0x1ffe,0x01e0,0x01e0,0x01e0,0x01e0]
 CUSTOM_TITLE={'쉈':DPAD16}
+# ㄹ받침 1px 좌시프트 대상(대각초성 ㅅ/ㅈ/ㅊ + ㄹ받침). 초성 col0 vs ㄹ받침 col1 정합.
+BATCHIM_LSHIFT=set(_os.environ.get('KR_BATCHIM_LSHIFT','살설셀슬실젤졸즐찰'))
 BIGFONT=_os.environ.get('KR_TITLE_BIGFONT','fonts/ext/Galmuri14.bdf') # 라벨 외 전부 Galmuri14(원본 크기)
 TIGHTEN=_os.environ.get('KR_TITLE_TIGHTEN','0')=='1'                  # ★rec.w(advance) 축소=PDA 크래시(2026-07-11 실증 [[ctw-recw-crash]]) → 기본 OFF. 절대 켜지 말것.
 HISHIFT=_os.environ.get('KR_HISHIFT','0')=='1'                        # ★planar 하단면 좌측1 pre-시프트.
@@ -126,6 +128,12 @@ def main():
         else:
             cols=rc(ch,FONTPX,fp,LABEL_BASE)
         if cols is None: continue
+        # ★2026-07-18 v1.2.30: ㄹ받침 정렬(사용자 '설정의 ㄹ이 우측 1칸 밀림'). Galmuri11은 대각
+        #   초성(ㅅ/ㅈ/ㅊ)이 col0, ㄹ받침이 col1에서 시작해 1px 어긋남. 해당 9자(살설셀슬실젤졸즐찰)만
+        #   하단행(rows≥9=ㄹ받침)을 1px 좌시프트해 초성과 정렬. ㅇ초성(일/알 등)은 초성도 col1이라 제외.
+        if ch in BATCHIM_LSHIFT:
+            _M=0xfe00
+            cols=[(cols[x]&~_M)|((cols[x+1]&_M) if x+1<len(cols) else 0) for x in range(len(cols))]
         # ★잉크폭 상한 MAXW=13(off-3 렌더창 간섭 방지). BDF는 클리핑만.
         if len(cols)>MAXW:
             shrunk+=1

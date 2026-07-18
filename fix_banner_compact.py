@@ -21,16 +21,20 @@ sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from title_font_kr import render_cell_bdf_baseline as R
 
-TCB = 0x7a3200; STRIDE = 15
+TCB = 0x7a3200; STRIDE = 15   # 기본값 — main()에서 ROM 실측으로 덮어씀(★TCB 하드코딩 금지, 인계 §2)
 G9 = 'fonts/ext/Galmuri9.bdf'
-BANNER_CHARS = '미션실패성공취소종료저장중자동'
+# ★2026-07-18 v1.2.38: 배너 한글 전환(사용자 승인)에 맞춰 사망/체포(WASTED!/BUSTED!) 추가
+BANNER_CHARS = '미션실패성공취소종료저장중자동사망체포'
 
 def xshift(w):
     return 3 if w >= 16 else 0
 
 def main():
+    global TCB
     rom = sys.argv[1] if len(sys.argv) > 1 else 'gtactw_jp_KR_149on.nds'
     raw = bytearray(open(rom, 'rb').read())
+    from titlefont_loc import locate as _tf_locate
+    TCB, _n, _sz, _hn = _tf_locate(raw)   # ★확장 ROM에서 TCB 이동 대응(하드코딩 금지)
     a = json.load(open('kr_assign.json', encoding='utf-8'))
     done = []; skip = []; over = []
     for ch in BANNER_CHARS:

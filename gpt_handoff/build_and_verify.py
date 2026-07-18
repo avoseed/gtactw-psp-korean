@@ -60,8 +60,11 @@ print('[4/8] 글리프 보정')
 #   원래 파이프라인 단계인데 build_and_verify로 통합될 때 누락됨(회귀). 2차렌더(0x2000e84,
 #   off+width 쓰레기를 스프라이트 하단 절반에 재렌더)가 살아있어 글자 아래 '점'(m/t 등)을 그림.
 #   ARM9 0x4f10·0x4f30 2곳만 '빈 렌더'로(2026-07-07 검증: 나머지 7곳은 정상 1차렌더라 제외).
+# ★2026-07-18 v1.2.38: fix_banner_compact 추가 — 미션 배너 한글 전환(미션 성공/실패 등).
+#   배너 렌더러는 가시 col0~8뿐이라 배너 글자를 Galmuri9(8px)로 재렌더해야 안 깨짐.
 for s in ['fix_ye_branches.py', 'ascii_dalmoori.py', 'fix_ae_spacing.py',
-          'fix_baseline_norm.py', 'fix_overlay_col0.py', 'fix_dblrender.py']:
+          'fix_baseline_norm.py', 'fix_overlay_col0.py', 'fix_dblrender.py',
+          'fix_banner_compact.py']:
     # ★fix_subtitle_width는 v1.2.35(인라인 movs#30)서 박스가 부분확대+'----' 가비지 발생.
     #   렌더가 단일 폭한계보다 복잡(다른 제약 존재)해 불안정 → 제외. GDB 동적분석 필요.
     if os.path.exists(s):

@@ -12,6 +12,10 @@
  6. fix_leadcolor.py
  7. verify_expand.py                            → ★5927/0 이어야 함
  8. c149 전 슬롯 밀림 검증                        → ★불일치 0이어야 함
+ 9. pak TOC 잘림 불변식                          → ★"실데이터>TOC size" 0개여야 함
+    (v1.2.36까지 104개 컨테이너가 이 상태로 끝 슬롯 대사가 실기에서 잘렸음.
+     게임은 TOC size만큼만 읽는다 — GDB 실측. 번역 수정으로 컨테이너가 커질 때마다
+     재발 가능하므로 릴리스 전 필수 차단. [[ctw-korean-width-truncation]])
 """
 import subprocess, sys, io, os, struct, json, re
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
@@ -175,9 +179,46 @@ print('    c149: 일치 %d / 불일치 %d' % (ok, bad))
 for si, e, g in bads[:5]:
     print('      %d  기대=%s / 롬=%s' % (si, e, g))
 
+# --- 9. pak TOC 잘림 불변식 (★2026-07-18 v1.2.37: 대사 잘림 근본원인 재발 차단) ---
+# 게임은 각 컨테이너를 TOC(#193) size만큼만 읽는다(GDB 실측). 번역이 길어져
+# 컨테이너가 커졌는데 TOC size가 안 따라오면 끝 슬롯 대사가 통째로 소실된다
+# (v1.2.36까지 104개 해당 — 매니저 컷씬 '죽을 뻔했다고'·'당신의 아파트-' 등).
+# repack의 len(nd)>size 재배치가 예방하지만, 여기서 최종 산출물을 전수 재검한다.
+print('[9/9] pak TOC 잘림 불변식')
+fat_off = struct.unpack_from('<I', raw, 0x48)[0]
+f194s, _ = struct.unpack_from('<II', raw, fat_off + 194 * 8)
+t193s, t193e = struct.unpack_from('<II', raw, fat_off + 193 * 8)
+toc = raw[t193s:t193e]
+fat = struct.unpack_from('<I', toc, 0)[0]
+nf = fat // 8
+sto = fat + 8
+toc_bad = []
+for i in range(nf):
+    eo = 4 + i * 8
+    off = (struct.unpack_from('<I', toc, eo + 3)[0] & 0xFFFFFF) << 8
+    sp = struct.unpack_from('<H', toc, eo + 6)[0]
+    size = struct.unpack_from('<I', toc, sto + (sp << 2))[0]
+    a = f194s + off
+    if raw[a:a + 6] != b'DS_GXT':
+        continue
+    ns9 = struct.unpack_from('<H', raw, a + 6)[0]
+    p = a + 8
+    try:
+        for _ in range(ns9):
+            ln = struct.unpack_from('<H', raw, p)[0]
+            p += 2 + ln * 2
+    except struct.error:
+        toc_bad.append((i, 'parse-fail'))
+        continue
+    if p - a > size:
+        toc_bad.append((i, '실데이터 0x%x > TOC 0x%x (+%d코드 잘림)' % (p - a, size, (p - a - size) // 2)))
+print('    TOC 잘림 컨테이너: %d개' % len(toc_bad))
+for i, msg in toc_bad[:8]:
+    print('      toc#%d %s' % (i, msg))
+
 print()
-if ok7 and bad == 0:
-    print('★ 전체 통과 — 밀림 없음. 릴리스: py release.py "요약"')
+if ok7 and bad == 0 and not toc_bad:
+    print('★ 전체 통과 — 밀림·TOC잘림 없음. 릴리스: py release.py "요약"')
 else:
     print('★ 실패 — 릴리스 금지. 되돌리기: py gpt_handoff/revert.py')
     sys.exit(1)

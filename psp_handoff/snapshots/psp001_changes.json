@@ -1,0 +1,10 @@
+{
+ "102": {
+  "1": {
+   "old": "어이!\n\n웬일이야? <ff00><feff> 좀 떨어야 하는데 넌 내 최애 구매자잖아. <ff00><feff>에서 만나 거래하자. 너무 끌지 마, <feff> 지나면 <feff> 사라져.\n",
+   "new": "어이!\n\n웬일이야? <ff00><feff> 좀 떨어야 하는데 넌 내 최애 구매자잖아. <ff00><feff>에서 만나 거래하자. 너무 끌지 마, <feff> 지나면 물건 사라져.",
+   "en": "Hey! What's up? I need to offload some <feff> and you're my favorite buyer. Meet me in <feff> and let's get a deal on. Don't take too long, <feff> is gone day.",
+   "why": "정렬(동적변수): PSP EN·PSP JP·NDS JP 모두 동적변수 3개(마약/장소/요일)인데 현재 KR만 4개('<feff> 지나면 <feff> 사라져'). 게임이 값 3개만 공급하므로 4번째 토큰은 쓰레기 값이 된다. 이웃 딜러 메일(102.0~7)도 전부 3개로 일치. 4번째를 '물건'으로 치환해 토큰 수를 원문과 일치시킴."
+  }
+ }
+}

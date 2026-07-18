@@ -57,8 +57,9 @@ print('[4/8] 글리프 보정')
 #   off+width 쓰레기를 스프라이트 하단 절반에 재렌더)가 살아있어 글자 아래 '점'(m/t 등)을 그림.
 #   ARM9 0x4f10·0x4f30 2곳만 '빈 렌더'로(2026-07-07 검증: 나머지 7곳은 정상 1차렌더라 제외).
 for s in ['fix_ye_branches.py', 'ascii_dalmoori.py', 'fix_ae_spacing.py',
-          'fix_baseline_norm.py', 'fix_overlay_col0.py', 'fix_dblrender.py',
-          'fix_subtitle_width.py']:  # ★자막폭 인라인 확대(v1.2.35, 스텁없음=위치위험 없음)
+          'fix_baseline_norm.py', 'fix_overlay_col0.py', 'fix_dblrender.py']:
+    # ★fix_subtitle_width는 v1.2.35(인라인 movs#30)서 박스가 부분확대+'----' 가비지 발생.
+    #   렌더가 단일 폭한계보다 복잡(다른 제약 존재)해 불안정 → 제외. GDB 동적분석 필요.
     if os.path.exists(s):
         run([s, 'gtactw_jp_KR.nds'])
 print('[5/8] repack_expand_final')

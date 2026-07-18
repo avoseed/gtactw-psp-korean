@@ -39,11 +39,13 @@ timeout 60 /opt/devkitpro/devkitARM/bin/arm-none-eabi-gdb.exe -batch -nx \
 # 출력 필터: grep -viE "warning:|Ignoring|architecture is set|No executable|determining|Try using"
 ```
 
-### 되는 것 / 안 되는 것
-- ✅ **되는 것**: `info registers`, 메모리 읽기(`x/…`, `dump memory`), **`find /b1 START, END, byte, byte, …`** (RAM 패턴 검색)
-- ❌ **안 되는 것**: `stepi`·`continue`·`break`·`hbreak` (vCont/패킷 버그). `"Ignoring packet error, continuing..."` 경고는 정상(무시).
-- ❌ **raw Python GDB 클라이언트**: stub이 비표준 응답(qSupported에 `+`만, g 무응답) → 쓰지 말 것. arm-none-eabi-gdb 사용.
-- **한 접속당 세션**: 이전 gdb가 안 끊기면 stub이 막힘. 꼬이면 melonDS 재기동.
+### 되는 것 / 안 되는 것 (★2026-07-18 대폭 정정 — v1.2.37 잘림 규명전에서 실증)
+- ✅ **되는 것**: 메모리 읽기(`m` RSP), 레지스터(`g`), **하드웨어 브레이크포인트 `Z1,addr,2`**(THUMB, 완벽 작동 — 히트 시 T05/S05), 라이브 메모리 쓰기(`M addr,len:hex`), `c`(continue).
+- ❌ **안 되는 것**: **Z2(쓰기워치)/Z3(읽기워치) — "OK"라고 답하지만 실제로 안 울린다(수차례 실증)**. 단일스텝도 불안정.
+- ✅ **raw Python GDB 클라이언트 = 사용 가능**(과거 "쓰지 말 것"은 오판): ack(+) 처리와 `$...#cs` 파싱만 제대로 하면 됨. **접속을 유지하는 데몬 방식**이 정답 — scratchpad `gdbhunt*.py`/`gdbdump.py` 패턴(자유실행 + 파일명령으로 ARM/HOLD/BYE, catch 후 command-serve, BYE 시 bp 제거+resume 필수 — 안 하면 melonDS 프리즈).
+- **한 접속당 세션**: 첫 접속만 안정. 끊기면 melonDS 재기동. **824KB 벌크 덤프도 1초**(0x200 단위 m 반복).
+- **★세이브스테이트는 컨테이너 재배치 빌드와 비호환**(RAM에 옛 TOC 캐시) — 빌드 바뀌면 fresh boot+SRAM 이어하기로 검증.
+- **★조작 자동화(전부 실증)**: 포커스=PowerShell SetForegroundWindow, 키=keybd_event(**scan코드+EXT 플래그 필수** — vk만으론 게임이 무시. 위=vk 0x26 scan 0x48), 메뉴=SetCursorPos+mouse_event(File>Load state>슬롯N), 캡처=BitBlt.
 
 ### 실전 예 — RAM에서 데이터 위치 찾기 (find)
 ```bash

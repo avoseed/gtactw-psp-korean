@@ -111,8 +111,12 @@ for i,off,sp,size in res:
         nd=build_full(ji,cmap[ji],orig)
     except Exception as ex:
         print('  [skip 파싱실패] c%s i=%d: %s'%(ji,i,ex)); continue
-    # full 인코딩이 현재 데이터와 다르면(번역/40글자 반영) 재배치 대상
-    if bytes(nd)!=bytes(wad[off:off+len(nd)]):
+    # full 인코딩이 현재 데이터와 다르면(번역/40글자 반영) 재배치 대상.
+    # ★2026-07-18: len(nd)>size 조건 추가 — 컨테이너가 in-place로 이미 확장 기록돼
+    #   내용이 같아도 TOC size가 옛값이면 게임이 size만큼만 읽어 끝 슬롯들이 잘림
+    #   (실기 '-'잘림/매니저 컷씬 '죽을 뻔했다고' 소실의 근본 원인, 104개 해당).
+    #   GDB 라이브로 확정: 게임 read가 TOC size(0xa64)에서 끊겨 c37.44가 21코드에 컷.
+    if bytes(nd)!=bytes(wad[off:off+len(nd)]) or len(nd)>size:
         newdata[i]=nd; final_size[i]=len(nd)
 print('재인코딩 대상 %d개 (내용변경, 비확장포함)'%len(newdata))
 

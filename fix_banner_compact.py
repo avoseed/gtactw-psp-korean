@@ -47,8 +47,17 @@ def main():
         cols = R(G9, ch, BASE=14)
         cols = (list(cols) + [0] * STRIDE)[:STRIDE]
         mx = max([x for x in range(STRIDE) if cols[x]] + [0])
+        # ★2026-07-18 v1.2.39: 배너 렌더러는 col0도 스킵(가시창 col1~8) — 실기 '미' ㅁ왼변
+        #   잘림 재발로 확정. 과거 해법(fix_banner_col0_title=col0 공백 시프트)을 여기 통합:
+        #   전 글자 +1 시프트. 잉크 9칸(col0~8) 글자는 시프트 시 col9 래핑되므로
+        #   마지막 열(col8)을 col7에 OR-병합해 8칸으로 만든 뒤 시프트.
+        if mx >= 8:
+            cols[7] |= cols[8]
+            for x in range(8, STRIDE): cols[x] = 0
+        cols = [0] + cols[:STRIDE - 1]   # +1 시프트(col0 공백)
+        mx = max([x for x in range(STRIDE) if cols[x]] + [0])
         if mx > 8:
-            over.append(ch)          # col9+ 잉크 = 오버플로 위험(현재 배너셋엔 없음)
+            over.append(ch)          # 시프트 후에도 col9+ = 래핑 위험(발생하면 안 됨)
         wr = STRIDE if w >= 16 else STRIDE - 2   # w15는 col13~14(다음슬롯 겹침) 보존
         for x in range(wr):
             raw[b + x] = cols[x] & 0xff

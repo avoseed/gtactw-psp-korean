@@ -1,5 +1,9 @@
 # GTACTW 한글패치 변경 이력
 
+## v1.2.39 (2026-07-18)
+
+배너 '미' 깨짐 수정: 배너 렌더러 col0 스킵 대응 — 배너 글자 전체 +1 시프트(9칸 글자는 끝열 병합 후), fix_banner_compact에 통합
+
 ## v1.2.38 (2026-07-18)
 
 미션 배너 한글 전환: MISSION PASSED/FAILED/CANCELED/OVER·WASTED!/BUSTED! → 미션 성공/실패/취소/종료·사망!/체포! (배너 Galmuri9 재렌더 파이프라인 상설)

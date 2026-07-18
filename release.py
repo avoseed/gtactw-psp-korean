@@ -18,23 +18,35 @@ BUILD      = 'gtactw_test_149expand.nds'   # 실기용(149포함) 최신 빌드 
 BACKUP_DIR = 'backups'
 VER_FILE   = 'VERSION'
 CHANGELOG  = 'CHANGELOG.md'
-# ★2026-07-18 사용자 지시: 매 릴리스를 iCloud Drive에도 동시 복사(폰 테스트용 자동 동기화).
-#   iCloud용 Windows가 이 폴더를 아이폰 파일 앱으로 동기화한다. 폴더 없으면 경고만 하고 릴리스는 계속.
-ICLOUD_DIR = os.path.join(os.path.expanduser('~'), 'iCloudDrive')
+# ★2026-07-18 사용자 지시: 매 릴리스를 Google Drive 동기화 폴더에 복사(폰 테스트용 자동 동기화).
+#   Google Drive for Desktop이 탐색기 폴더(예: G:\내 드라이브)를 클라우드로 올려 폰 Drive 앱에서 받음.
+#   (초기 iCloud 방식에서 전환 2026-07-18.) 폴더 못 찾으면 경고만 하고 릴리스는 계속.
+def _find_gdrive():
+    """Google Drive for Desktop 동기화 폴더 탐색(드라이브 문자 무관)."""
+    import string
+    for d in string.ascii_uppercase:
+        for sub in ('내 드라이브', 'My Drive'):
+            p = os.path.join('%s:\\' % d, sub)
+            if os.path.isdir(p):
+                return p
+    p = os.path.join(os.path.expanduser('~'), 'Google Drive')
+    return p if os.path.isdir(p) else None
+
+GDRIVE_DIR = _find_gdrive()
 
 def verfile(v): return 'GTACTW_KR_v%s.nds' % v
 
-def to_icloud(path):
-    """릴리스 .nds를 iCloud Drive 폴더로 복사(동기화)."""
-    if not os.path.isdir(ICLOUD_DIR):
-        print('  ⚠iCloud 동기화 생략: %s 없음(iCloud용 Windows 미설치?)' % ICLOUD_DIR)
+def to_cloud(path):
+    """릴리스 .nds를 Google Drive 동기화 폴더로 복사."""
+    if not GDRIVE_DIR:
+        print('  ⚠Google Drive 동기화 생략: 동기화 폴더 못 찾음(Drive for Desktop 미설치?)')
         return
     try:
-        dst = os.path.join(ICLOUD_DIR, os.path.basename(path))
+        dst = os.path.join(GDRIVE_DIR, os.path.basename(path))
         shutil.copy(path, dst)
-        print('  ☁ iCloud 동기화: %s' % dst)
+        print('  ☁ Google Drive 동기화: %s' % dst)
     except Exception as e:
-        print('  ⚠iCloud 복사 실패(무시): %s' % e)
+        print('  ⚠Google Drive 복사 실패(무시): %s' % e)
 
 def bump(cur):
     # 버전 정책(2026-07-14~): X.Y.Z 3자리. 매 릴리스 세번째 자리(patch) +1, 범위 1~999.
@@ -71,7 +83,7 @@ def main():
             print('경고: 직전 배포본 %s 없음(백업 생략)' % curfile)
 
     shutil.copy(BUILD, verfile(new))          # 버전 배포본
-    to_icloud(verfile(new))                    # ★iCloud Drive 동시 복사(폰 테스트 자동 동기화)
+    to_cloud(verfile(new))                      # ★Google Drive 동시 복사(폰 테스트 자동 동기화)
     open(VER_FILE, 'w', encoding='utf-8').write(new + '\n')
 
     today = datetime.date.today().isoformat()

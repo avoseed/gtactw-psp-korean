@@ -27,6 +27,9 @@ G9 = 'fonts/ext/Galmuri9.bdf'
 #   실기상 8칸(우측 초과분 좌측 래핑)이라 '미'(ㅁ+ㅣ)가 ",ㅁ"으로 깨짐 — v1.2.38 무시프트,
 #   v1.2.39 +1시프트 모두 실패. 한글은 배너 렌더러로 온전 표현 불가 판정.
 #   남는 배너 한글 = 오토세이브 문구('자동 저장 중...'/'자동 저장... 완료')뿐 → 그 글자만 유지.
+# ★2026-07-18 v1.2.41: 본문자 슬롯 직접 축소는 미션 타이틀('추격 소동'의 동)까지 작아지는
+#   부작용(실기) → **배너 전용 PUA 별칭 슬롯(title_header_alias.BANNER_ALIAS)에만 그린다**.
+#   오토세이브 문자열은 인코딩 시점에 별칭으로 치환되므로 본문자 글리프는 그대로 유지된다.
 BANNER_CHARS = '자동저장중완료'
 
 def xshift(w):
@@ -37,11 +40,12 @@ def main():
     rom = sys.argv[1] if len(sys.argv) > 1 else 'gtactw_jp_KR_149on.nds'
     raw = bytearray(open(rom, 'rb').read())
     from titlefont_loc import locate as _tf_locate
+    from title_header_alias import BANNER_ALIAS
     TCB, _n, _sz, _hn = _tf_locate(raw)   # ★확장 ROM에서 TCB 이동 대응(하드코딩 금지)
     a = json.load(open('kr_assign.json', encoding='utf-8'))
     done = []; skip = []; over = []
     for ch in BANNER_CHARS:
-        code = a.get(ch)
+        code = a.get(BANNER_ALIAS.get(ch, ch))   # ★별칭 슬롯에 페인트(본문자 글리프 보존)
         if code is None or code < 0x4000:
             skip.append(ch); continue
         slot = (code & 0x3fff) - 0x23

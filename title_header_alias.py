@@ -18,6 +18,15 @@
 HEADER_STRINGS = {'주의', '경고'}          # 대화상자 헤더 = 문자열 전체가 이것과 같은 슬롯
 # PUA U+E000.. = 헤더 전용 별칭. 번역 JSON에는 절대 넣지 않는다(인코딩 시점에만 치환).
 ALIAS = {'주': '', '의': '', '경': '', '고': ''}
+
+# ★2026-07-18 v1.2.41: 오토세이브 배너 전용 별칭(U+E004..E00A).
+#   배너 렌더러(가시 8칸)용 Galmuri9 축소 글리프를 fix_banner_compact가 이 별칭 슬롯에만
+#   그린다 → 본래 자/동/저/장/중/완/료 글리프(Galmuri11)는 미션 타이틀 등에서 온전 유지.
+#   (v1.2.38~40에서 본문자 슬롯을 직접 축소했더니 '추격 소동'의 '동'이 작아지는 부작용.)
+BANNER_STRINGS = {'자동 저장 중...', '자동 저장... 완료'}
+BANNER_ALIAS = {'자': '', '동': '', '저': '', '장': '',
+                '중': '', '완': '', '료': ''}
+ALIAS.update(BANNER_ALIAS)
 RALIAS = {v: k for k, v in ALIAS.items()}
 ALIAS_CHARS = ''.join(ALIAS.values())      # title_kr_patch의 HEADERCHARS / nds_full_kr의 HEADER_SYL
 
@@ -27,7 +36,7 @@ def apply_alias(s):
     if not isinstance(s, str):
         return s
     core = s.strip()
-    if core in HEADER_STRINGS:
+    if core in HEADER_STRINGS or core in BANNER_STRINGS:
         return s.replace(core, ''.join(ALIAS.get(c, c) for c in core))
     return s
 

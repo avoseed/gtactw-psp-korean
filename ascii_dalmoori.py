@@ -73,7 +73,12 @@ def rec(idx): return struct.unpack_from('<BBH',raw,cmapbase+idx*4)
 #   안전하나 뚱뚱함. serif='1.5px'=주열(col0)은 전높이 1px 솔리드 유지 + 보조열(col1)은 상단2·하단2
 #   행만(앵커) → 획이 얇아 보이되 양끝 무게로 형태 유지. 중앙 1px가 실기 비가시면 KR_STEM_WEIGHT=bold로
 #   즉시 원복(2px). i/l/I/1/! 대상.
-STEM_WEIGHT=os.environ.get('KR_STEM_WEIGHT','serif')  # 'serif'(1.5px, 기본) | 'bold'(2px 원복)
+# ★2026-07-18 v1.2.42: 기본을 'thin'(순수 1px)으로. serif(1.5px)는 실기서 col1 상하 앵커가
+#   "중간이 파이고 두꺼운" 모양으로 보임(사용자 스크린샷: Alchemist/Ticklah의 l).
+#   과거 '1px 비가시(LONG-WAT의 I 소실)' 진범은 얇기가 아니라 **galmuri7 이식 글리프의 잉크가
+#   col1에만 있어 끝열(w-1) 클리핑에 먹힌 것** — 여기 스템은 잉크가 col0(클립 불가)이므로 1px 안전
+#   (한글 달무리 1px 획이 전 화면에서 가시인 것과 동일). 문제 시 KR_STEM_WEIGHT=serif|bold 원복.
+STEM_WEIGHT=os.environ.get('KR_STEM_WEIGHT','thin')  # 'thin'(1px, 기본) | 'serif'(1.5px) | 'bold'(2px)
 def _serif(solid):
     bits=[b for b in range(8) if (solid>>b)&1]
     if len(bits)<=2: return solid
@@ -83,9 +88,10 @@ _STEM_BOLD={'!':[0x5f,0x5f],'i':[0x7a,0x7a],'l':[0x7f,0x7f],'I':[0x7f,0x7f],'1':
 def _stem(ch):
     b=_STEM_BOLD[ch]
     if STEM_WEIGHT=='bold': return list(b)
-    # ★2026-07-18 v1.2.29: '1'은 serif 제외(bold 유지). '1'의 col1은 자형의 주 세로획인데
-    #   serif가 중앙(rows2-4)을 비워 숫자 1이 끊겨 안 보임(실기 '숫자 1 안됨'). 컴파운드라 부적합.
+    # ★2026-07-18 v1.2.29: '1'은 serif/thin 제외(bold 유지). '1'의 col1은 자형의 주 세로획인데
+    #   중앙을 비우면 숫자 1이 끊겨 안 보임(실기 '숫자 1 안됨'). 컴파운드라 부적합.
     if ch=='1': return list(b)
+    if STEM_WEIGHT=='thin': return [b[0]]      # col0 솔리드 1px만
     return [b[0],_serif(b[1])]
 PUNCT_FIX={'!':_stem('!'),
            '0':[0x00,0x3e,0x41,0x41,0x41,0x3e,0x00],

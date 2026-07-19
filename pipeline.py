@@ -12,9 +12,9 @@ import json, struct, os, re, sys
 from PIL import Image, ImageFont, ImageDraw
 import numpy as np
 
-NEW = r'C:\Users\Shin\Documents\PPSSPP\PSP\TEXTURES\ULJM05604\new\08f0e2906bafc90f416a2dd6.png'
+NEW = r'GTACTW-KR-최종모음\소스\texture-base\08f0e2906bafc90f416a2dd6_원본덤프.png'
 GOUT = r'C:\Users\Shin\Documents\PPSSPP\PSP\TEXTURES\ULJM05604\08f0e2906bafc90f416a2dd6.png'
-ISO = r'E:\claude session\Grand Theft Auto - Chinatown Wars (Japan).iso'
+ISO = r'GTACTW-KR-최종모음\배포\원본 (ULJM05604) [xdelta재생성용].iso'
 WADBASE = 0x18f80000
 KF = r'E:\claude session\fonts\ext\Galmuri9.ttf'
 C0 = 0x4162   # game anchor: codepoint 0x4162 -> atlas cell index 0 (empirically calibrated; earlier 0x4160 was off by 2)

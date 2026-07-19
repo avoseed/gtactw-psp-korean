@@ -12,7 +12,7 @@
 
 | 파일 | 용도 |
 |---|---|
-| `gtactw-psp-korean-native-v1.0.xdelta` | **네이티브 한글판** 패치 (권장, 실기·에뮬 공통) |
+| `gtactw-psp-korean-v1.0.xdelta` | **네이티브 한글판** 패치 (권장, 실기·에뮬 공통) |
 | `gtactw-psp-korean-texturepack-v1.0.zip` | (선택) PPSSPP용 **HD 그래픽 + HD 한글 폰트** 텍스처팩 |
 
 ## 적용법
@@ -21,7 +21,7 @@
 
 ### 준비물
 1. **일본판 GTA:CTW ISO** — 본인 UMD에서 덤프한 `.iso` (아래 검증값과 일치해야 함)
-2. **패치 파일** — 이 저장소 Releases의 `gtactw-psp-korean-native-v1.0.xdelta`
+2. **패치 파일** — 이 저장소 Releases의 `gtactw-psp-korean-v1.0.xdelta`
 3. **패치 프로그램** — `Delta Patcher`(무료 GUI) 권장
 
 ### 단계 (Delta Patcher 기준)
@@ -32,7 +32,7 @@
 
 > 명령줄(CLI)을 선호하면:
 > ```
-> xdelta3 -d -s "GTACTW_JP.iso" gtactw-psp-korean-native-v1.0.xdelta "GTACTW_KR.iso"
+> xdelta3 -d -s "GTACTW_JP.iso" gtactw-psp-korean-v1.0.xdelta "GTACTW_KR.iso"
 > ```
 
 생성된 한글 ISO는 **실기(CFW) PSP** 또는 **PPSSPP**에서 바로 실행할 수 있습니다. EBOOT를 수정하지 않아 재서명이 필요 없습니다.

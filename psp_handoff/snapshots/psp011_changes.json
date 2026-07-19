@@ -1,0 +1,28 @@
+{
+ "151": {
+  "15": {
+   "old": "멜이 당신이 부수는 걸 찍고 싶어 합니다. 저 마약 <ff03>상자<ff00>들을 파괴하세요.",
+   "new": "멜이 당신이 이곳을 박살 내는 모습을 찍고 싶어 합니다. 저 마약 <ff03>상자<ff00>들을 파괴하세요.",
+   "en": "<ff00>Mel wants to film you smashing the place up. Destroy those drug <ff03>crates.",
+   "why": "품질: 목적어가 빠진 `당신이 부수는 걸`을 원문의 행동과 촬영 대상을 명확히 드러내도록 고쳤다."
+  },
+  "16": {
+   "old": "멜을 <ff0c>계단<ff00>으로 1층까지 안내하세요.",
+   "new": "멜을 <ff0c>계단<ff00>을 따라 위층으로 안내하세요.",
+   "en": "<ff00>Lead Mel up the <ff0c>stairs <ff00>to the first floor.",
+   "why": "의미: 영국식 first floor는 지상층 위의 층이므로 한국어 `1층`이 아니라 `위층`이다."
+  },
+  "24": {
+   "old": "공장 두목이 다음 <ff0c>벽<ff00> 너머에 있습니다, 폭발물로 부수세요.",
+   "new": "공장 두목이 다음 <ff0c>벽<ff00> 너머에 있습니다. 폭발물로 벽을 부수세요.",
+   "en": "<ff00>The factory boss is beyond the next <ff0c>wall, <ff00>destroy it with explosives.",
+   "why": "품질: 두 독립절을 쉼표로 잘못 연결한 문장을 나누고 지시 대상을 명시했다."
+  },
+  "35": {
+   "old": "<ff0c>황<ff00>\n넌 정말 한심한 기자 나부랭이고, 멜.",
+   "new": "<ff0c>황<ff00> | 넌 정말 한심한 기자 나부랭이야, 멜.",
+   "en": "<ff0c>Huang<ff00> | And you really are a pathetic excuse for a journalist, Mel.",
+   "why": "품질: 서술어 없이 `나부랭이고`로 끝난 비문을 완결된 대사로 교정했다."
+  }
+ }
+}

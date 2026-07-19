@@ -1,0 +1,24 @@
+{
+  "162": {
+    "299": {
+      "new": "<ff27>을 눌러 게임을 시작하세요.",
+      "en": "Press <ff27> to launch game.",
+      "why": "품질: 조작 지시문을 서술형이 아닌 일관된 명령형으로 교정했다."
+    },
+    "302": {
+      "new": "이 기능을 켜려면 PDA의 멀티플레이어 섹션에 있는 친구 목록 애플리케이션에서 락스타 소셜 클럽 계정 정보를 입력하세요.\n \n계정이 없으면 http://socialclub.rockstargames.com/ 을 방문하세요.",
+      "en": "To enable this feature, please enter your Rockstar Social Club account details in the Friends Roster application found in the Multiplayer section of your PDA.\n \nIf you do not have an existing account, visit http://socialclub.rockstargames.com/ for more details.",
+      "why": "일관성: 프로젝트에서 확정한 브랜드 표기 `락스타 소셜 클럽`으로 통일했다."
+    },
+    "306": {
+      "new": "<ff31>로 이메일 애플리케이션으로 이동한 뒤 <ff11>을 눌러 실행하세요.",
+      "en": "Use <ff31> to navigate to your Email application and press <ff11> to launch it.",
+      "why": "품질: 버튼 입력 지시와 동작 순서를 자연스러운 명령문으로 복원했다."
+    },
+    "307": {
+      "new": "<ff31>로 GPS 애플리케이션으로 이동한 뒤 <ff11>을 눌러 여세요.",
+      "en": "Use <ff31> to navigate to your GPS application and press <ff11> to access it.",
+      "why": "품질: `접근합니다`라는 직역투를 실제 UI 동작에 맞는 명령문으로 교정했다."
+    }
+  }
+}

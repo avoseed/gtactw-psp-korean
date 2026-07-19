@@ -1,0 +1,10 @@
+{
+ "122": {
+  "23": {
+   "old": "<ff03>카메라맨<ff00>이 유죄 증거 테이프를 갖고 도망쳤습니다. 그의 차량을 폭파해 둘 다 없애세요.",
+   "new": "<ff03>카메라맨<ff00>이 범죄 증거가 담긴 테이프를 갖고 도망쳤습니다. 그의 차량을 폭파해 둘 다 없애세요.",
+   "en": "<ff00>The <ff03>cameraman <ff00>has fled with the incriminating tape. Blow up his vehicle to destroy them both.",
+   "why": "의미: incriminating tape는 테이프 자체가 유죄라는 뜻이 아니라 범죄 혐의를 입증하는 내용이 담겼다는 뜻이다."
+  }
+ }
+}

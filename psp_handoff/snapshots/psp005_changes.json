@@ -1,0 +1,34 @@
+{
+ "26": {
+  "4": {
+   "old": "<ff09>챈<ff00>\n내가 아는 이 기자 아가씨가 마약 거래에 관한 밀착 TV 다큐멘터리를 만드는데, 우리 시점에서 말이야.",
+   "new": "<ff09>챈<ff00> | 내가 아는 기자 아가씨가 마약 거래를 다룬 밀착 TV 다큐멘터리를 만들고 있어. 그것도 우리 시점에서 말이야.",
+   "en": "<ff09>Chan<ff00> | This reporter chick I know is making a fly-on-the-wall TV documentary all about the drug trade, but from our perspective.",
+   "why": "품질: 불완전하게 이어진 직역 문장을 자연스러운 대화체로 정리했다."
+  },
+  "15": {
+   "old": "<ff09>챈<ff00>\n밴을 되찾으면, 보아보에 있는 걔한테 갖다줘. 믿어봐, 친구, 이건 우리 모두에게 멋진 시간이 될 거야.",
+   "new": "<ff09>챈<ff00> | 밴을 되찾으면 보아보에 있는 걔한테 갖다줘. 믿어봐, 친구. 우리 모두 신나게 즐길 수 있을 거야.",
+   "en": "<ff09>Chan<ff00> | Once you've got the van, take it over to her in BOABO. Trust me, buddy, this is going to be a great time for all of us.",
+   "why": "품질: `멋진 시간이 될 거야`라는 직역투를 인물의 들뜬 말투에 맞게 다듬었다."
+  },
+  "20": {
+   "old": "<ff09>멜<ff00>\n난 시민 기자야. 그리고 예술가고. 뭐, 대형 TV 방송사에 팔아넘기기 전까지만. 어이! 네가 내 쇼의 주인공이 될 수도 있겠어!",
+   "new": "<ff09>멜<ff00> | 난 시민 기자야. 그리고 예술가고. 뭐, 대형 TV 방송사에 영혼을 팔기 전까지만. 어이! 네가 내 쇼의 주인공이 될 수도 있겠어!",
+   "en": "<ff09>Mel<ff00> | I'm a citizen journalist. And an artist. But only until I sell out to a major TV network. Hey! You could be the star of my show!",
+   "why": "의미: sell out은 남을 팔아넘기는 것이 아니라 신념을 버리고 상업적으로 변절한다는 뜻이다."
+  },
+  "23": {
+   "old": "<ff09>챈<ff00>\n중요한 유일한 명성 - 아무 재능 없이 TV에 나와서 자칭 스타라 하는 거.",
+   "new": "<ff09>챈<ff00> | 유일하게 중요한 명성이지. 재능 하나 없이 TV에 나와 자칭 스타가 되는 것.",
+   "en": "<ff09>Chan<ff00> | The only kind of fame that matters - being on TV without having any talent and calling yourself a star.",
+   "why": "품질: 영어 어순을 그대로 옮긴 `중요한 유일한 명성`을 자연스러운 한국어로 교정했다."
+  },
+  "24": {
+   "old": "<ff0c>황<ff00>\n...누가 널 잘게 다지게 하기 직전에 말이지. 이 멍청한 자식아.",
+   "new": "<ff0c>황<ff00> | ...누군가 네 몸을 잘게 토막 내기 직전에 말이지. 이 멍청한 자식아.",
+   "en": "<ff0c>Huang<ff00> | ...immediately before they have someone chop you into tiny pieces. You fucking idiot.",
+   "why": "품질: `누가 널 잘게 다지게 하기`라는 부자연스러운 사동 표현을 바로잡았다."
+  }
+ }
+}

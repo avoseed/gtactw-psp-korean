@@ -17,7 +17,7 @@ GTA: 차이나타운 워즈 (NDS) 한글패치  —  배포 v1.0
 
 [완성 롬 검증값]
   GTACTW-KR-NDS_한글패치_v1.0.nds
-  md5 : 48abc79a9131af156489acd2500c0afd
+  md5 : d1c9473fb331b0c9dea5059e26386e10
   크기: 134,217,728 bytes (128 MB)
 
 [xdelta 적용법]

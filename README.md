@@ -12,8 +12,8 @@
 
 | 파일 | 용도 |
 |---|---|
-| `gtactw-psp-korean-v1.0.xdelta` | **네이티브 한글판** 패치 (권장, 실기·에뮬 공통) |
-| `gtactw-psp-korean-texturepack-v1.0.zip` | (선택) PPSSPP용 **HD 그래픽 + HD 한글 폰트** 텍스처팩 |
+| `gtactw-psp-korean-v1.0.1.xdelta` | **네이티브 한글판** 패치 (권장, 실기·에뮬 공통) |
+| `gtactw-psp-korean-texturepack-v1.0.zip` | (선택) PPSSPP용 **HD 그래픽 + HD 한글 폰트** 텍스처팩 ([v1.0 릴리스](../../releases/tag/v1.0)에 있음) |
 
 ## 적용법
 
@@ -21,7 +21,7 @@
 
 ### 준비물
 1. **일본판 GTA:CTW ISO** — 본인 UMD에서 덤프한 `.iso` (아래 검증값과 일치해야 함)
-2. **패치 파일** — 이 저장소 Releases의 `gtactw-psp-korean-v1.0.xdelta`
+2. **패치 파일** — 이 저장소 Releases의 `gtactw-psp-korean-v1.0.1.xdelta`
 3. **패치 프로그램** — `Delta Patcher`(무료 GUI) 권장
 
 ### 단계 (Delta Patcher 기준)
@@ -47,7 +47,7 @@
 | 파일 | MD5 | SHA-1 |
 |---|---|---|
 | 원본 일본판 ISO | `39369dd4699041a00832aeca8b8ed870` | `eae841fb5ac4149f13bae25298c634bc41a0b3cc` |
-| 패치 후 한글 ISO | `4a9b4688ebc2b9de403b81c2ba4f9cd9` | `ad7ca23f9dce23213d73e2aa0376d56cc2131585` |
+| 패치 후 한글 ISO (v1.0.1) | `4bad3b5d2aca87f5524b63e331c0d304` | `2bfe7775f88396ab31114acbda64287a93a89036` |
 
 ## 폰트
 달무리(Dalmoori, Apache-2.0) / Galmuri(OFL) / S-Core Dream
